@@ -4,7 +4,7 @@ import { Play, Square, TrendingUp, DollarSign, Activity, Settings } from 'lucide
 import GridChart from './components/GridChart'
 import './App.css'
 
-const API_URL = 'http://localhost:5001/api'
+const API_URL = 'http://localhost:8000/api'
 
 function App() {
   const [connected, setConnected] = useState(false)

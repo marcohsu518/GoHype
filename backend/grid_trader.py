@@ -1,7 +1,7 @@
 import threading
 import time
 from datetime import datetime
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 class GridTrader:
     def __init__(self, client, symbol, lower_price, upper_price, grid_levels, total_investment):
@@ -17,6 +17,7 @@ class GridTrader:
         
         self.grid_prices = []
         self.active_orders = {}
+        self.grid_level_orders = {}
         self.filled_orders = []
         self.total_profit = 0.0
         
@@ -41,6 +42,8 @@ class GridTrader:
             self.thread.join(timeout=5)
         
         self.client.cancel_all_orders(self.symbol)
+        self.active_orders = {}
+        self.grid_level_orders = {}
     
     def _run_loop(self):
         self._place_initial_orders()
@@ -65,7 +68,13 @@ class GridTrader:
         except Exception as e:
             print(f"Error placing initial orders: {e}")
     
+    def _has_order_at_level(self, grid_price: float) -> bool:
+        return grid_price in self.grid_level_orders
+    
     def _place_buy_order(self, price):
+        if self._has_order_at_level(price):
+            return
+            
         try:
             size = round(self.order_size / price, 4)
             
@@ -81,17 +90,22 @@ class GridTrader:
                     status = result['response']['data']['statuses'][0]
                     if 'resting' in status:
                         oid = status['resting']['oid']
-                        self.active_orders[oid] = {
+                        order_data = {
                             'oid': oid,
                             'type': 'buy',
                             'price': price,
                             'size': size,
                             'grid_level': price
                         }
+                        self.active_orders[oid] = order_data
+                        self.grid_level_orders[price] = oid
         except Exception as e:
             print(f"Error placing buy order at {price}: {e}")
     
     def _place_sell_order(self, price):
+        if self._has_order_at_level(price):
+            return
+            
         try:
             size = round(self.order_size / price, 4)
             
@@ -107,13 +121,15 @@ class GridTrader:
                     status = result['response']['data']['statuses'][0]
                     if 'resting' in status:
                         oid = status['resting']['oid']
-                        self.active_orders[oid] = {
+                        order_data = {
                             'oid': oid,
                             'type': 'sell',
                             'price': price,
                             'size': size,
                             'grid_level': price
                         }
+                        self.active_orders[oid] = order_data
+                        self.grid_level_orders[price] = oid
         except Exception as e:
             print(f"Error placing sell order at {price}: {e}")
     
@@ -128,6 +144,8 @@ class GridTrader:
                 order_info = self.active_orders[oid]
                 self._handle_filled_order(order_info)
                 del self.active_orders[oid]
+                if order_info['grid_level'] in self.grid_level_orders:
+                    del self.grid_level_orders[order_info['grid_level']]
         except Exception as e:
             print(f"Error checking orders: {e}")
     
