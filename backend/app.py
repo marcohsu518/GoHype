@@ -1,0 +1,127 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+import os
+from dotenv import load_dotenv
+from grid_trader import GridTrader
+from hyperliquid_client import HyperliquidClient
+
+load_dotenv()
+
+app = Flask(__name__)
+CORS(app)
+
+grid_trader = None
+hl_client = None
+
+@app.route('/api/health', methods=['GET'])
+def health():
+    return jsonify({'status': 'ok'})
+
+@app.route('/api/connect', methods=['POST'])
+def connect():
+    global hl_client
+    try:
+        data = request.json
+        wallet_address = data.get('wallet_address')
+        private_key = data.get('private_key')
+        is_mainnet = data.get('is_mainnet', False)
+        
+        if not wallet_address or not private_key:
+            return jsonify({'error': 'Wallet address and private key required'}), 400
+        
+        hl_client = HyperliquidClient(wallet_address, private_key, is_mainnet)
+        account_state = hl_client.get_account_state()
+        
+        return jsonify({
+            'success': True,
+            'account': account_state
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/start_grid', methods=['POST'])
+def start_grid():
+    global grid_trader, hl_client
+    
+    if not hl_client:
+        return jsonify({'error': 'Not connected to Hyperliquid'}), 400
+    
+    try:
+        data = request.json
+        symbol = data.get('symbol')
+        lower_price = float(data.get('lower_price'))
+        upper_price = float(data.get('upper_price'))
+        grid_levels = int(data.get('grid_levels'))
+        total_investment = float(data.get('total_investment'))
+        
+        if grid_trader and grid_trader.is_running:
+            return jsonify({'error': 'Grid trader already running'}), 400
+        
+        grid_trader = GridTrader(
+            client=hl_client,
+            symbol=symbol,
+            lower_price=lower_price,
+            upper_price=upper_price,
+            grid_levels=grid_levels,
+            total_investment=total_investment
+        )
+        
+        grid_trader.start()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Grid trading started',
+            'config': grid_trader.get_config()
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/stop_grid', methods=['POST'])
+def stop_grid():
+    global grid_trader
+    
+    if not grid_trader:
+        return jsonify({'error': 'No active grid trader'}), 400
+    
+    try:
+        grid_trader.stop()
+        return jsonify({'success': True, 'message': 'Grid trading stopped'})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/status', methods=['GET'])
+def get_status():
+    global grid_trader, hl_client
+    
+    if not hl_client:
+        return jsonify({'connected': False})
+    
+    status = {
+        'connected': True,
+        'trading': grid_trader.is_running if grid_trader else False
+    }
+    
+    if grid_trader:
+        status.update({
+            'config': grid_trader.get_config(),
+            'stats': grid_trader.get_stats(),
+            'orders': grid_trader.get_active_orders()
+        })
+    
+    return jsonify(status)
+
+@app.route('/api/price/<symbol>', methods=['GET'])
+def get_price(symbol):
+    global hl_client
+    
+    if not hl_client:
+        return jsonify({'error': 'Not connected'}), 400
+    
+    try:
+        price = hl_client.get_current_price(symbol)
+        return jsonify({'symbol': symbol, 'price': price})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5001, debug=True)
