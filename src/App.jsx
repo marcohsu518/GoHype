@@ -4,7 +4,16 @@ import { Play, Square, TrendingUp, DollarSign, Activity, Settings } from 'lucide
 import GridChart from './components/GridChart'
 import './App.css'
 
-const API_URL = 'http://localhost:8000/api'
+const getApiUrl = () => {
+  if (window.location.hostname.includes('replit.dev')) {
+    const hostname = window.location.hostname
+    const apiHostname = hostname.replace('-5000.', '-8000.')
+    return `https://${apiHostname}/api`
+  }
+  return 'http://localhost:8000/api'
+}
+
+const API_URL = getApiUrl()
 
 function App() {
   const [connected, setConnected] = useState(false)

@@ -55,3 +55,7 @@ The bot divides a price range into equal grid levels and:
 
 ## Recent Changes
 - 2025-10-14: Initial implementation with full grid trading functionality
+  - Fixed critical grid rebalancing bug that could cause duplicate orders
+  - Implemented proper grid level tracking to prevent order stacking
+  - Configured frontend-backend communication for Replit environment
+  - Added comprehensive documentation and usage guides
