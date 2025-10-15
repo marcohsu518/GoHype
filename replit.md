@@ -59,6 +59,8 @@ The bot uses an inventory-aware grid strategy:
    - Lower and upper price bounds
    - Number of grid levels
    - Use the slider to select investment amount (1-100% of wallet balance)
+   - **Important**: Each order must be at least $10 USD (Hyperliquid requirement)
+   - The bot will automatically adjust order sizes to meet this minimum
 7. Click "Start Grid Trading" to begin
 8. Monitor profits and active orders in real-time
 9. Click "Stop Grid Trading" to end and cancel all orders
@@ -70,6 +72,12 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-15: **FIXED ORDER SIZE MINIMUM REQUIREMENT** ✅
+  - **Root cause**: Orders were too small (< $1 each), below Hyperliquid's $10 minimum order value
+  - **Solution**: Implemented automatic order size adjustment to meet $10 USD minimum requirement
+  - **User notification**: Bot now warns users when order sizes are adjusted to meet exchange requirements
+  - **Smart capital allocation**: Fewer orders placed when investment amount is limited
+
 - 2025-10-15: **COMPLETE GRID STRATEGY REDESIGN FOR SPOT MARKETS** ⚠️
   - **Fixed fundamental flaw**: Previous logic incorrectly tried to sell without inventory (impossible in spot trading)
   - **Inventory tracking**: Added base token and USDC balance tracking with real-time sync from Hyperliquid

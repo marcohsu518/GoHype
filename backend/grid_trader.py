@@ -5,6 +5,9 @@ from typing import Dict, List, Optional
 from math import log10, floor
 
 class GridTrader:
+    # Hyperliquid minimum order value requirement
+    MIN_ORDER_VALUE_USD = 10.0
+    
     def __init__(self, client, symbol, lower_price, upper_price, grid_levels, total_investment, is_spot=True):
         self.client = client
         self.symbol = symbol
@@ -53,7 +56,14 @@ class GridTrader:
             self._round_to_sig_figs(self.lower_price + i * price_step) 
             for i in range(self.grid_levels)
         ]
-        self.order_size = self.total_investment / (self.grid_levels - 1)
+        
+        # Calculate order size ensuring it meets Hyperliquid's minimum $10 USD requirement
+        initial_order_size = self.total_investment / (self.grid_levels - 1)
+        self.order_size = max(initial_order_size, self.MIN_ORDER_VALUE_USD)
+        
+        if self.order_size > initial_order_size:
+            print(f"⚠️  Order size adjusted from ${initial_order_size:.2f} to ${self.order_size:.2f} to meet Hyperliquid's ${self.MIN_ORDER_VALUE_USD} minimum")
+            print(f"⚠️  Note: Fewer orders will be placed based on available capital")
     
     def _init_grid_state(self):
         """Initialize grid level states"""
