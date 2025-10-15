@@ -24,13 +24,19 @@ A grid trading bot for Hyperliquid DEX that automatically places buy and sell or
 - **Grid Visualization**: Interactive chart showing grid levels and current price
 - **Error Handling**: Clear error messages and retry functionality for API failures
 
-## Grid Trading Strategy
-The bot divides a price range into equal grid levels and:
-1. Places buy orders at levels below the current price
-2. Places sell orders at levels above the current price
-3. When a buy order fills, places a sell order one level up
-4. When a sell order fills, places a buy order one level down
-5. Profits from the price difference between grid levels
+## Grid Trading Strategy (Spot Markets)
+**IMPORTANT: Spot trading strategy - you can only sell what you own!**
+
+The bot uses an inventory-aware grid strategy:
+1. **Initial Setup**: Places BUY orders ONLY at levels below the current price (cannot sell without inventory)
+2. **Buy Fills**: When a buy order fills → Acquire inventory → Immediately place a SELL order one level above with the same size
+3. **Sell Fills**: When a sell order fills → Inventory sold → Place a new BUY order one level below to re-accumulate
+4. **Profit Realization**: Earn the price difference between buy and sell levels
+5. **State Reconciliation**: Every 30 seconds, sync internal state with actual exchange orders
+
+**Key Differences from Perpetual Markets:**
+- ✅ Spot: Can only sell owned assets (inventory tracking required)
+- ❌ Perpetual: Can open short positions without owning (not applicable here)
 
 ## API Endpoints
 - `POST /api/connect`: Connect to Hyperliquid with credentials
@@ -64,6 +70,15 @@ The bot divides a price range into equal grid levels and:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-15: **COMPLETE GRID STRATEGY REDESIGN FOR SPOT MARKETS** ⚠️
+  - **Fixed fundamental flaw**: Previous logic incorrectly tried to sell without inventory (impossible in spot trading)
+  - **Inventory tracking**: Added base token and USDC balance tracking with real-time sync from Hyperliquid
+  - **Correct initial orders**: Now ONLY places BUY orders below current price (no sell orders without inventory)
+  - **Paired order logic**: Buy fills → Place sell one level above | Sell fills → Place buy one level below
+  - **API response validation**: Comprehensive error checking to verify orders actually post to exchange
+  - **State reconciliation**: Every 30 seconds, sync internal state with actual exchange orders
+  - **Enhanced logging**: Detailed order flow tracking with success/error messages
+
 - 2025-10-15: **SPOT-ONLY TRADING FOCUS** - Removed all perpetual futures influences
   - **Cleaned up codebase**: Removed `get_account_state()` method that fetched perpetual/margin data
   - **Spot order placement**: Removed `reduce_only` parameter (perpetual-specific) from `place_order()`
