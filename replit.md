@@ -72,7 +72,13 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
-- 2025-10-15: **FIXED CANCEL ORDERS AND SPOT PAIRS DISPLAY** ✅
+- 2025-10-15: **FIXED CANCEL ORDERS TOKEN INDEX MAPPING** ✅
+  - **Root cause**: Hyperliquid API returns order `coin` field as token index (e.g., "@107") instead of symbol name (e.g., "HYPE")
+  - **Solution**: Implemented token index to symbol name mapping using Hyperliquid spot metadata
+  - **Implementation**: Load spot_meta, build index-to-name map (107 → "HYPE"), convert "@107" to "HYPE" before matching
+  - **Result**: Orders now successfully canceled when clicking "Stop Grid Trading" ✅
+
+- 2025-10-15: **INVESTIGATED CANCEL ORDERS AND SPOT PAIRS DISPLAY**
   - **Issue 1 - Cancel Orders**: Added diagnostic logging to `cancel_all_orders` function for troubleshooting
   - **Solution 1**: Implemented summary logging showing total orders found, count canceled, and sample OIDs
   - **Issue 2 - Spot Pairs Disappearing**: Trading pairs dropdown showed "Retry Loading Pairs" after running for a while
