@@ -72,16 +72,12 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
-- 2025-10-15: **FIXED GRID REBALANCING AND POSITION CLOSING** ✅
-  - **Issue 1 - Grid Rebalancing**: When price crosses above grid levels and returns, buy orders weren't being re-placed
-  - **Solution 1**: Enhanced reconciliation to automatically re-place buy orders at empty grid levels below current price
-  - **Issue 2 - Position Closing**: Stop button only canceled orders but didn't close open positions (sell held inventory)
-  - **Solution 2**: Updated stop function to automatically sell all held inventory at market price before stopping
-  - **Race Condition Fix**: Resolved critical bug where liquidation sell order was immediately canceled before filling
-  - **Stop Sequence**: (1) Cancel grid orders → (2) Refresh balances → (3) Place liquidation sell → (4) Stop bot
-  - **Design Choice**: Liquidation uses limit order 0.5% below market to favor quick execution
-  - **User Feedback**: Clear messaging about order status with instructions to verify on exchange
-  - **Result**: Grid now properly rebalances after price movements, and positions close cleanly ✅
+- 2025-10-15: **FIXED GRID REBALANCING** ✅
+  - **Issue**: When price crosses above grid levels and returns, buy orders weren't being re-placed
+  - **Solution**: Enhanced reconciliation to automatically re-place buy orders at empty grid levels below current price
+  - **Stop Function**: Confirmed to ONLY cancel outstanding orders, does NOT liquidate positions
+  - **Design**: Users maintain full control over their held inventory and can close positions manually on exchange
+  - **Result**: Grid now properly rebalances after price movements ✅
 
 - 2025-10-15: **FIXED ORDER SIZE PRECISION REQUIREMENT** ✅
   - **Root cause 1**: Orders were too small (< $1 each), below Hyperliquid's $10 minimum order value
