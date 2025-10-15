@@ -111,14 +111,21 @@ class HyperliquidClient:
         # Extract base symbol (remove /USDC if present)
         base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
         
+        # Debug: Print first order structure to understand the data
+        if open_orders and len(open_orders) > 0:
+            print(f"DEBUG: First order structure: {open_orders[0]}")
+        
         matched_orders = []
         for order in open_orders:
             # Match by coin (symbol with or without /USDC)
             order_coin = order.get('coin', '')
+            print(f"DEBUG: Checking order - coin='{order_coin}', base_symbol='{base_symbol}', symbol='{symbol}'")
             
             if order_coin == base_symbol or order_coin == symbol:
                 matched_orders.append(order)
-                result = self.cancel_order(symbol, order['oid'])
+                # Use base_symbol for cancellation instead of full symbol
+                result = self.cancel_order(base_symbol, order['oid'])
+                print(f"DEBUG: Cancel result for OID {order['oid']}: {result}")
                 results.append(result)
         
         # Summary logging
