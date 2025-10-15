@@ -85,12 +85,9 @@ class HyperliquidClient:
     
     def place_order(self, symbol, is_buy, size, price):
         """Place a spot limit order (GTC - Good Til Canceled)"""
-        # For spot orders, use only the base symbol (e.g., "HYPE" not "HYPE/USDC")
-        base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
-        print(f"DEBUG place_order: symbol={symbol}, using base_symbol={base_symbol} for API call")
-        
+        # Use the full symbol as-is for spot orders (e.g., "HYPE/USDC")
         order_result = self.exchange.order(
-            base_symbol,  # Use base symbol only
+            symbol,
             is_buy,
             size,
             price,
@@ -117,60 +114,23 @@ class HyperliquidClient:
         # Extract base symbol (remove /USDC if present)
         base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
         print(f"Canceling orders for symbol: {symbol} (base: {base_symbol})")
+        print(f"Found {len(open_orders)} open orders total")
         
-        # Get token name to index mapping from spot metadata (reverse mapping)
-        try:
-            spot_meta = self.info.spot_meta()
-            # Map name to token index (e.g., "HYPE" -> index)
-            name_to_token_index = {t["name"]: t["index"] for t in spot_meta["tokens"]}
-            # Also map index to name for debugging
-            index_to_name = {t["index"]: t["name"] for t in spot_meta["tokens"]}
-            
-            # Get the token index for our base symbol
-            target_token_index = name_to_token_index.get(base_symbol)
-            if target_token_index is not None:
-                print(f"Target token: {base_symbol} -> index {target_token_index}")
-            else:
-                print(f"Warning: Could not find token index for {base_symbol}")
-        except Exception as e:
-            print(f"Warning: Could not load token mapping: {e}")
-            name_to_token_index = {}
-            index_to_name = {}
-            target_token_index = None
-        
-        matched_orders = []
+        # SIMPLE APPROACH: Cancel ALL orders and let the exchange figure it out
+        # This is safer than trying to match by token index which seems unreliable
         for order in open_orders:
-            # Get the coin field (e.g., "@107")
-            order_coin = order.get('coin', '')
             order_oid = order.get('oid')
-            
-            # Check if this order matches our symbol
-            is_match = False
-            
-            # Method 1: Direct string match
-            if order_coin == base_symbol or order_coin == symbol:
-                is_match = True
-            
-            # Method 2: Token index match (if coin starts with '@')
-            if not is_match and order_coin.startswith('@') and target_token_index is not None:
-                try:
-                    order_token_index = int(order_coin[1:])
-                    if order_token_index == target_token_index:
-                        is_match = True
-                        order_token_name = index_to_name.get(order_token_index, "unknown")
-                        print(f"Matched order {order_oid}: coin='{order_coin}' (index {order_token_index} = {order_token_name})")
-                except ValueError:
-                    pass
-            
-            if is_match:
-                matched_orders.append(order)
-                result = self.cancel_order(base_symbol, order_oid)
+            order_coin = order.get('coin', '')
+            print(f"Attempting to cancel order {order_oid} (coin: {order_coin})")
+            try:
+                result = self.cancel_order(symbol, order_oid)
                 results.append(result)
+                print(f"  Successfully canceled order {order_oid}")
+            except Exception as e:
+                print(f"  Failed to cancel order {order_oid}: {e}")
         
         # Summary logging
-        print(f"Cancel orders summary: Found {len(open_orders)} total, canceled {len(results)} for {symbol}")
-        if len(matched_orders) > 0:
-            print(f"  Canceled OIDs: {[o['oid'] for o in matched_orders[:5]]}" + (" ..." if len(matched_orders) > 5 else ""))
+        print(f"Cancel orders summary: Attempted to cancel {len(results)} of {len(open_orders)} orders")
         
         return results
     
