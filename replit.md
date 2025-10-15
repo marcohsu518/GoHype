@@ -15,10 +15,12 @@ A grid trading bot for Hyperliquid DEX that automatically places buy and sell or
 
 ## Features
 - **Authentication**: Connect to Hyperliquid testnet/mainnet with wallet and private key
+- **Spot Pairs Selection**: Dropdown menu showing all available spot trading pairs from Hyperliquid
 - **Grid Configuration**: Set trading pair, price range, grid levels, and investment amount
 - **Automated Trading**: Places buy orders below current price, sell orders above
 - **Real-time Monitoring**: Live price updates, active orders, and profit tracking
 - **Grid Visualization**: Interactive chart showing grid levels and current price
+- **Error Handling**: Clear error messages and retry functionality for API failures
 
 ## Grid Trading Strategy
 The bot divides a price range into equal grid levels and:
@@ -30,6 +32,7 @@ The bot divides a price range into equal grid levels and:
 
 ## API Endpoints
 - `POST /api/connect`: Connect to Hyperliquid with credentials
+- `GET /api/spot-pairs`: Fetch all available spot trading pairs from Hyperliquid
 - `POST /api/start_grid`: Start grid trading with configuration
 - `POST /api/stop_grid`: Stop grid trading and cancel all orders
 - `GET /api/status`: Get bot status, stats, and active orders
@@ -38,14 +41,15 @@ The bot divides a price range into equal grid levels and:
 ## Usage
 1. Enter your Hyperliquid wallet address and private key
 2. Choose testnet (default) or mainnet
-3. Configure grid parameters:
-   - Trading pair (e.g., ETH)
+3. Click "Connect" to authenticate with Hyperliquid
+4. Select a spot trading pair from the dropdown menu (automatically loaded after connection)
+5. Configure grid parameters:
    - Lower and upper price bounds
    - Number of grid levels
    - Total investment amount
-4. Click "Start Grid Trading" to begin
-5. Monitor profits and active orders in real-time
-6. Click "Stop Grid Trading" to end and cancel all orders
+6. Click "Start Grid Trading" to begin
+7. Monitor profits and active orders in real-time
+8. Click "Stop Grid Trading" to end and cancel all orders
 
 ## Security Notes
 - Private keys are stored in memory only, never persisted
@@ -54,6 +58,12 @@ The bot divides a price range into equal grid levels and:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-15: Added spot trading pairs dropdown feature
+  - Implemented backend endpoint to fetch available spot pairs from Hyperliquid API
+  - Replaced text input with dropdown menu for easier pair selection
+  - Added proper error handling with retry functionality for failed API calls
+  - Enhanced UX with loading states and helpful error messages
+  
 - 2025-10-14: Initial implementation with full grid trading functionality
   - Fixed critical grid rebalancing bug that could cause duplicate orders
   - Implemented proper grid level tracking to prevent order stacking
