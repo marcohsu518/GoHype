@@ -14,8 +14,10 @@ A grid trading bot for Hyperliquid DEX that automatically places buy and sell or
   - `src/components/GridChart.jsx`: Grid visualization with Recharts
 
 ## Features
-- **Authentication**: Connect to Hyperliquid testnet/mainnet with wallet and private key
+- **Authentication**: Connect to Hyperliquid testnet/mainnet with wallet and private key (mainnet by default)
 - **Spot Pairs Selection**: Dropdown menu showing all available spot trading pairs from Hyperliquid
+- **Wallet Balance Display**: Real-time wallet balance fetching and display
+- **Investment Slider**: Interactive percentage-based slider to select investment amount from wallet balance
 - **Grid Configuration**: Set trading pair, price range, grid levels, and investment amount
 - **Automated Trading**: Places buy orders below current price, sell orders above
 - **Real-time Monitoring**: Live price updates, active orders, and profit tracking
@@ -33,23 +35,27 @@ The bot divides a price range into equal grid levels and:
 ## API Endpoints
 - `POST /api/connect`: Connect to Hyperliquid with credentials
 - `GET /api/spot-pairs`: Fetch all available spot trading pairs from Hyperliquid
+- `GET /api/balance`: Get current wallet balance from Hyperliquid
 - `POST /api/start_grid`: Start grid trading with configuration
 - `POST /api/stop_grid`: Stop grid trading and cancel all orders
 - `GET /api/status`: Get bot status, stats, and active orders
-- `GET /api/price/<symbol>`: Get current price for a symbol
+- `GET /api/price/<symbol>`: Get current price for a symbol (improved for spot pairs)
 
 ## Usage
 1. Enter your Hyperliquid wallet address and private key
-2. Choose testnet (default) or mainnet
+2. Mainnet is selected by default (uncheck for testnet)
 3. Click "Connect" to authenticate with Hyperliquid
-4. Select a spot trading pair from the dropdown menu (automatically loaded after connection)
-5. Configure grid parameters:
+4. After connection:
+   - Trading pairs automatically load in dropdown menu
+   - Wallet balance is fetched and displayed
+5. Select a spot trading pair from the dropdown menu
+6. Configure grid parameters:
    - Lower and upper price bounds
    - Number of grid levels
-   - Total investment amount
-6. Click "Start Grid Trading" to begin
-7. Monitor profits and active orders in real-time
-8. Click "Stop Grid Trading" to end and cancel all orders
+   - Use the slider to select investment amount (1-100% of wallet balance)
+7. Click "Start Grid Trading" to begin
+8. Monitor profits and active orders in real-time
+9. Click "Stop Grid Trading" to end and cancel all orders
 
 ## Security Notes
 - Private keys are stored in memory only, never persisted
@@ -58,8 +64,12 @@ The bot divides a price range into equal grid levels and:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
-- 2025-10-15: Added spot trading pairs dropdown feature
-  - Implemented backend endpoint to fetch available spot pairs from Hyperliquid API
+- 2025-10-15: Major UX improvements
+  - **Mainnet Default**: Changed default connection to mainnet instead of testnet
+  - **Wallet Balance**: Added real-time wallet balance fetching and display
+  - **Investment Slider**: Replaced manual input with percentage-based slider (1-100% of balance)
+  - **Price Display Fix**: Improved price fetching to handle both perpetual and spot pairs correctly
+  - **Spot Pairs Dropdown**: Implemented backend endpoint to fetch available spot pairs from Hyperliquid API
   - Replaced text input with dropdown menu for easier pair selection
   - Added proper error handling with retry functionality for failed API calls
   - Enhanced UX with loading states and helpful error messages

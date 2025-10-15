@@ -26,9 +26,21 @@ class HyperliquidClient:
     
     def get_current_price(self, symbol):
         all_mids = self.info.all_mids()
+        
+        # Try exact symbol match first (for perps)
         if symbol in all_mids:
             return float(all_mids[symbol])
-        raise ValueError(f"Symbol {symbol} not found")
+        
+        # For spot pairs, try finding by base token name
+        # Spot pairs might be keyed as "@1", "@2", etc. or with full pair names
+        for key, price in all_mids.items():
+            # Check if the key starts with the symbol
+            if key.startswith(symbol):
+                return float(price)
+        
+        # If still not found, log available keys for debugging
+        print(f"Symbol {symbol} not found. Available symbols: {list(all_mids.keys())[:10]}...")
+        raise ValueError(f"Symbol {symbol} not found in market data")
     
     def get_order_book(self, symbol):
         l2_snapshot = self.info.l2_snapshot(symbol)

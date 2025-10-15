@@ -168,5 +168,25 @@ def get_spot_pairs():
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/balance', methods=['GET'])
+def get_balance():
+    global hl_client
+    
+    if not hl_client:
+        return jsonify({'error': 'Not connected'}), 400
+    
+    try:
+        account_state = hl_client.get_account_state()
+        balance = float(account_state.get('balance', 0))
+        return jsonify({
+            'success': True,
+            'balance': balance
+        })
+    except Exception as e:
+        print(f"Error fetching balance: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8000, debug=True)

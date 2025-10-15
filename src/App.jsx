@@ -13,16 +13,19 @@ function App() {
   const [trading, setTrading] = useState(false)
   const [walletAddress, setWalletAddress] = useState('')
   const [privateKey, setPrivateKey] = useState('')
-  const [isMainnet, setIsMainnet] = useState(false)
+  const [isMainnet, setIsMainnet] = useState(true)
   
   const [symbol, setSymbol] = useState('')
   const [lowerPrice, setLowerPrice] = useState('')
   const [upperPrice, setUpperPrice] = useState('')
   const [gridLevels, setGridLevels] = useState('10')
-  const [totalInvestment, setTotalInvestment] = useState('')
+  const [investmentPercentage, setInvestmentPercentage] = useState(50)
   
   const [status, setStatus] = useState(null)
   const [currentPrice, setCurrentPrice] = useState(null)
+  const [walletBalance, setWalletBalance] = useState(null)
+  const [loadingBalance, setLoadingBalance] = useState(false)
+  const [balanceError, setBalanceError] = useState('')
   const [error, setError] = useState('')
   const [spotPairs, setSpotPairs] = useState([])
   const [loadingPairs, setLoadingPairs] = useState(false)
@@ -41,11 +44,6 @@ function App() {
     }
   }, [connected, symbol])
   
-  useEffect(() => {
-    if (connected) {
-      fetchSpotPairs()
-    }
-  }, [connected])
 
   const checkStatus = async () => {
     try {
@@ -93,6 +91,25 @@ function App() {
       setLoadingPairs(false)
     }
   }
+  
+  const fetchBalance = async () => {
+    setLoadingBalance(true)
+    setBalanceError('')
+    try {
+      const response = await axios.get(`${API_URL}/balance`)
+      if (response.data.success) {
+        setWalletBalance(response.data.balance)
+        setBalanceError('')
+      }
+    } catch (err) {
+      console.error('Failed to fetch balance:', err)
+      const errorMsg = err.response?.data?.error || 'Failed to load wallet balance'
+      setBalanceError(errorMsg)
+      setWalletBalance(null)
+    } finally {
+      setLoadingBalance(false)
+    }
+  }
 
   const handleConnect = async () => {
     setError('')
@@ -118,6 +135,9 @@ function App() {
       if (response.data.success) {
         setConnected(true)
         setError('')
+        // Fetch balance and spot pairs after successful connection
+        fetchBalance()
+        fetchSpotPairs()
         alert('Connected successfully!')
       }
     } catch (err) {
@@ -129,6 +149,24 @@ function App() {
 
   const handleStartGrid = async () => {
     setError('')
+    
+    if (walletBalance === null) {
+      setError('Unable to determine wallet balance. Please reconnect.')
+      return
+    }
+    
+    if (walletBalance === 0) {
+      setError('Wallet balance is zero. Please add funds to your account.')
+      return
+    }
+    
+    const totalInvestment = (walletBalance * investmentPercentage) / 100
+    
+    if (totalInvestment === 0) {
+      setError('Investment amount cannot be zero')
+      return
+    }
+    
     try {
       const response = await axios.post(`${API_URL}/start_grid`, {
         symbol,
@@ -199,7 +237,7 @@ function App() {
                   checked={isMainnet}
                   onChange={(e) => setIsMainnet(e.target.checked)}
                 />
-                Use Mainnet (Testnet by default)
+                Use Mainnet (default)
               </label>
             </div>
             <div className="info-box">
@@ -287,14 +325,53 @@ function App() {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Total Investment (USD)</label>
-                  <input
-                    type="number"
-                    value={totalInvestment}
-                    onChange={(e) => setTotalInvestment(e.target.value)}
-                    placeholder="e.g., 1000"
-                    disabled={trading}
-                  />
+                  <label>
+                    Investment Amount
+                    {walletBalance !== null && !loadingBalance && (
+                      <span className="balance-info">
+                        (Wallet: ${parseFloat(walletBalance).toFixed(2)})
+                      </span>
+                    )}
+                  </label>
+                  <div className="slider-container">
+                    <input
+                      type="range"
+                      min="1"
+                      max="100"
+                      value={investmentPercentage}
+                      onChange={(e) => setInvestmentPercentage(parseInt(e.target.value))}
+                      disabled={trading || loadingBalance || walletBalance === null}
+                      className="investment-slider"
+                    />
+                    <div className="slider-labels">
+                      <span>{investmentPercentage}% of balance</span>
+                      {walletBalance !== null && !loadingBalance && (
+                        <span className="investment-amount">
+                          ${((walletBalance * investmentPercentage) / 100).toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {loadingBalance && (
+                    <small className="help-text">Loading wallet balance...</small>
+                  )}
+                  {balanceError && (
+                    <div className="error-text" style={{marginTop: '8px'}}>
+                      {balanceError}
+                      <button 
+                        className="btn btn-secondary" 
+                        onClick={fetchBalance}
+                        style={{marginTop: '8px', padding: '6px 12px', fontSize: '12px'}}
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
+                  {walletBalance === 0 && !loadingBalance && !balanceError && (
+                    <small className="help-text" style={{color: '#dc2626'}}>
+                      Wallet balance is zero. Please add funds to your account.
+                    </small>
+                  )}
                 </div>
                 {error && <div className="error">{error}</div>}
                 <div className="button-group">
