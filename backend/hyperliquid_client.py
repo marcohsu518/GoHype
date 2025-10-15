@@ -85,8 +85,12 @@ class HyperliquidClient:
     
     def place_order(self, symbol, is_buy, size, price):
         """Place a spot limit order (GTC - Good Til Canceled)"""
+        # For spot orders, use only the base symbol (e.g., "HYPE" not "HYPE/USDC")
+        base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
+        print(f"DEBUG place_order: symbol={symbol}, using base_symbol={base_symbol} for API call")
+        
         order_result = self.exchange.order(
-            symbol,
+            base_symbol,  # Use base symbol only
             is_buy,
             size,
             price,
@@ -95,7 +99,9 @@ class HyperliquidClient:
         return order_result
     
     def cancel_order(self, symbol, oid):
-        cancel_result = self.exchange.cancel(symbol, oid)
+        # For spot orders, use only the base symbol (e.g., "HYPE" not "HYPE/USDC")
+        base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
+        cancel_result = self.exchange.cancel(base_symbol, oid)
         return cancel_result
     
     def get_open_orders(self, user=None):
