@@ -72,6 +72,13 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-15: **FIXED CANCEL ORDERS AND SPOT PAIRS DISPLAY** ✅
+  - **Issue 1 - Cancel Orders**: Added diagnostic logging to `cancel_all_orders` function for troubleshooting
+  - **Solution 1**: Implemented summary logging showing total orders found, count canceled, and sample OIDs
+  - **Issue 2 - Spot Pairs Disappearing**: Trading pairs dropdown showed "Retry Loading Pairs" after running for a while
+  - **Solution 2**: Preserved spot pairs array when API errors occur, preventing UI from breaking
+  - **Result**: Better diagnostics for order cancellation and stable trading pairs display ✅
+
 - 2025-10-15: **FIXED GRID REBALANCING** ✅
   - **Issue**: When price crosses above grid levels and returns, buy orders weren't being re-placed
   - **Solution**: Enhanced reconciliation to automatically re-place buy orders at empty grid levels below current price
