@@ -77,6 +77,10 @@ The bot uses an inventory-aware grid strategy:
   - **Solution 1**: Enhanced reconciliation to automatically re-place buy orders at empty grid levels below current price
   - **Issue 2 - Position Closing**: Stop button only canceled orders but didn't close open positions (sell held inventory)
   - **Solution 2**: Updated stop function to automatically sell all held inventory at market price before stopping
+  - **Race Condition Fix**: Resolved critical bug where liquidation sell order was immediately canceled before filling
+  - **Stop Sequence**: (1) Cancel grid orders → (2) Refresh balances → (3) Place liquidation sell → (4) Stop bot
+  - **Design Choice**: Liquidation uses limit order 0.5% below market to favor quick execution
+  - **User Feedback**: Clear messaging about order status with instructions to verify on exchange
   - **Result**: Grid now properly rebalances after price movements, and positions close cleanly ✅
 
 - 2025-10-15: **FIXED ORDER SIZE PRECISION REQUIREMENT** ✅
