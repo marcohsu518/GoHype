@@ -31,9 +31,20 @@ class GridTrader:
         
         self._calculate_grid_prices()
     
+    def _round_to_sig_figs(self, value, sig_figs=5):
+        """Round to specified significant figures for Hyperliquid API compliance"""
+        if value == 0:
+            return 0
+        from math import log10, floor
+        return round(value, -int(floor(log10(abs(value)))) + (sig_figs - 1))
+    
     def _calculate_grid_prices(self):
         price_step = (self.upper_price - self.lower_price) / (self.grid_levels - 1)
-        self.grid_prices = [self.lower_price + i * price_step for i in range(self.grid_levels)]
+        # Round each grid price to 5 significant figures for API compliance
+        self.grid_prices = [
+            self._round_to_sig_figs(self.lower_price + i * price_step) 
+            for i in range(self.grid_levels)
+        ]
         self.order_size = self.total_investment / (self.grid_levels - 1)
     
     def start(self):
@@ -92,14 +103,16 @@ class GridTrader:
             return
             
         try:
-            size = round(self.order_size / price, 4)
+            # Round price to 5 significant figures for API compliance
+            rounded_price = self._round_to_sig_figs(price, 5)
+            size = round(self.order_size / rounded_price, 4)
             
             # Pass size and price as floats - SDK converts to strings internally
             result = self.client.place_order(
                 symbol=self.trading_symbol,
                 is_buy=True,
                 size=size,
-                price=price
+                price=rounded_price
             )
             
             if result and 'response' in result and 'data' in result['response']:
@@ -124,14 +137,16 @@ class GridTrader:
             return
             
         try:
-            size = round(self.order_size / price, 4)
+            # Round price to 5 significant figures for API compliance
+            rounded_price = self._round_to_sig_figs(price, 5)
+            size = round(self.order_size / rounded_price, 4)
             
             # Pass size and price as floats - SDK converts to strings internally
             result = self.client.place_order(
                 symbol=self.trading_symbol,
                 is_buy=False,
                 size=size,
-                price=price
+                price=rounded_price
             )
             
             if result and 'response' in result and 'data' in result['response']:

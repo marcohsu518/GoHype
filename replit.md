@@ -74,6 +74,7 @@ The bot divides a price range into equal grid levels and:
   - **Trading symbol logic**: Added `trading_symbol` attribute to handle spot pair format correctly
   - **Comprehensive logging**: Added detailed debug output for order placement troubleshooting
   - **Fixed order placement bug**: Changed from passing string parameters to floats for SDK compatibility
+  - **Fixed price precision**: Added automatic rounding to 5 significant figures to prevent "float_to_wire rounding" errors
 
 - 2025-10-15: Major UX improvements
   - **Mainnet Default**: Changed default connection to mainnet instead of testnet
