@@ -70,9 +70,10 @@ The bot divides a price range into equal grid levels and:
   - **Connection flow**: Updated `/api/connect` to use `get_spot_balance()` instead of perpetual account state
   - **Price fetching**: Updated `get_current_price()` to prioritize spot pair format (symbol/USDC)
   - **Symbol handling**: Grid trader auto-converts base symbols (e.g., "HYPE") to spot pairs ("HYPE/USDC")
-  - **Order parameters**: Size and price now passed as strings (required by Hyperliquid SDK for spot)
+  - **Order parameters**: Size and price passed as floats (SDK converts to strings internally)
   - **Trading symbol logic**: Added `trading_symbol` attribute to handle spot pair format correctly
   - **Comprehensive logging**: Added detailed debug output for order placement troubleshooting
+  - **Fixed order placement bug**: Changed from passing string parameters to floats for SDK compatibility
 
 - 2025-10-15: Major UX improvements
   - **Mainnet Default**: Changed default connection to mainnet instead of testnet

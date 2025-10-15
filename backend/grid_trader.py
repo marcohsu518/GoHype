@@ -94,12 +94,12 @@ class GridTrader:
         try:
             size = round(self.order_size / price, 4)
             
-            # For spot orders, pass size and price as strings
+            # Pass size and price as floats - SDK converts to strings internally
             result = self.client.place_order(
                 symbol=self.trading_symbol,
                 is_buy=True,
-                size=str(size),
-                price=str(price)
+                size=size,
+                price=price
             )
             
             if result and 'response' in result and 'data' in result['response']:
@@ -126,12 +126,12 @@ class GridTrader:
         try:
             size = round(self.order_size / price, 4)
             
-            # For spot orders, pass size and price as strings
+            # Pass size and price as floats - SDK converts to strings internally
             result = self.client.place_order(
                 symbol=self.trading_symbol,
                 is_buy=False,
-                size=str(size),
-                price=str(price)
+                size=size,
+                price=price
             )
             
             if result and 'response' in result and 'data' in result['response']:
