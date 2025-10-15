@@ -40,6 +40,10 @@ class GridTrader:
         else:
             self.trading_symbol = self.symbol
         
+        # Get asset-specific size precision from Hyperliquid
+        self.size_decimals = self.client.get_asset_size_decimals(self.symbol)
+        print(f"Order size precision for {self.symbol}: {self.size_decimals} decimal places")
+        
         self._calculate_grid_prices()
         self._init_grid_state()
     
@@ -167,7 +171,8 @@ class GridTrader:
             
             # Calculate size if not provided
             if size is None:
-                size = round(self.order_size / rounded_price, 4)
+                # Use asset-specific size decimals for correct precision
+                size = round(self.order_size / rounded_price, self.size_decimals)
             
             # Check if we have enough USDC
             cost = size * rounded_price
@@ -243,18 +248,21 @@ class GridTrader:
             # Round price to 5 significant figures for API compliance
             rounded_price = self._round_to_sig_figs(price, 5)
             
+            # Round size to asset-specific precision
+            rounded_size = round(size, self.size_decimals)
+            
             # Check if we have enough inventory
-            if size > self.base_inventory:
-                print(f"Insufficient {self.symbol} for sell order at {rounded_price}: need {size}, have {self.base_inventory}")
+            if rounded_size > self.base_inventory:
+                print(f"Insufficient {self.symbol} for sell order at {rounded_price}: need {rounded_size}, have {self.base_inventory}")
                 return
             
-            print(f"Placing sell order: {size} {self.symbol} @ {rounded_price} USDC (from inventory)")
+            print(f"Placing sell order: {rounded_size} {self.symbol} @ {rounded_price} USDC (from inventory)")
             
             # Place order via API
             result = self.client.place_order(
                 symbol=self.trading_symbol,
                 is_buy=False,
-                size=size,
+                size=rounded_size,
                 price=rounded_price
             )
             
@@ -278,26 +286,26 @@ class GridTrader:
             # Extract order ID
             if 'resting' in status:
                 oid = status['resting']['oid']
-                print(f"✓ Sell order placed successfully: OID={oid}, Price={rounded_price}, Size={size}")
+                print(f"✓ Sell order placed successfully: OID={oid}, Price={rounded_price}, Size={rounded_size}")
                 
                 # Update state
                 order_data = {
                     'oid': oid,
                     'type': 'sell',
                     'price': price,
-                    'size': size,
+                    'size': rounded_size,
                     'grid_level': price
                 }
                 self.active_orders[oid] = order_data
                 self.grid_level_state[price] = {
                     'status': 'sell_pending',
                     'oid': oid,
-                    'size': size,
+                    'size': rounded_size,
                     'paired_price': None
                 }
                 
                 # Reduce available inventory
-                self.base_inventory -= size
+                self.base_inventory -= rounded_size
             else:
                 print(f"WARNING: Unexpected sell order status at {rounded_price}: {status}")
                 

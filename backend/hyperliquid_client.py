@@ -115,6 +115,31 @@ class HyperliquidClient:
                 results.append(result)
         return results
     
+    def get_asset_size_decimals(self, symbol):
+        """Get the required size decimals (szDecimals) for a trading pair."""
+        try:
+            spot_meta = self.info.spot_meta()
+            
+            # Build token mapping
+            tokens = {t["index"]: t["name"] for t in spot_meta["tokens"]}
+            
+            # Find the token by name (base symbol without /USDC)
+            base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
+            
+            # Search through tokens to find szDecimals
+            for token_data in spot_meta["tokens"]:
+                if token_data["name"] == base_symbol:
+                    sz_decimals = token_data.get("szDecimals", 4)  # Default to 4 if not found
+                    print(f"Asset {base_symbol}: szDecimals = {sz_decimals}")
+                    return sz_decimals
+            
+            # Default to 4 decimals if not found
+            print(f"Warning: Could not find szDecimals for {base_symbol}, using default 4")
+            return 4
+        except Exception as e:
+            print(f"Error getting asset size decimals: {e}")
+            return 4  # Safe default
+    
     def get_spot_pairs(self):
         """Get all available spot trading pairs."""
         spot_meta = self.info.spot_meta()

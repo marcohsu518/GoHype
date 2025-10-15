@@ -72,11 +72,13 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
-- 2025-10-15: **FIXED ORDER SIZE MINIMUM REQUIREMENT** ✅
-  - **Root cause**: Orders were too small (< $1 each), below Hyperliquid's $10 minimum order value
-  - **Solution**: Implemented automatic order size adjustment to meet $10 USD minimum requirement
-  - **User notification**: Bot now warns users when order sizes are adjusted to meet exchange requirements
-  - **Smart capital allocation**: Fewer orders placed when investment amount is limited
+- 2025-10-15: **FIXED ORDER SIZE PRECISION REQUIREMENT** ✅
+  - **Root cause 1**: Orders were too small (< $1 each), below Hyperliquid's $10 minimum order value
+  - **Solution 1**: Implemented automatic order size adjustment to meet $10 USD minimum requirement
+  - **Root cause 2**: Order sizes had wrong decimal precision - HYPE requires exactly 2 decimals (szDecimals=2)
+  - **Solution 2**: Automatically fetch asset-specific size precision from Hyperliquid metadata API
+  - **Implementation**: Orders now dynamically rounded to correct precision (e.g., 0.33 HYPE instead of 0.3304)
+  - **Result**: Orders successfully post to Hyperliquid exchange ✅
 
 - 2025-10-15: **COMPLETE GRID STRATEGY REDESIGN FOR SPOT MARKETS** ⚠️
   - **Fixed fundamental flaw**: Previous logic incorrectly tried to sell without inventory (impossible in spot trading)
