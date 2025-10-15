@@ -111,21 +111,34 @@ class HyperliquidClient:
         # Extract base symbol (remove /USDC if present)
         base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
         
-        # Debug: Print first order structure to understand the data
-        if open_orders and len(open_orders) > 0:
-            print(f"DEBUG: First order structure: {open_orders[0]}")
+        # Get token index to name mapping from spot metadata
+        try:
+            spot_meta = self.info.spot_meta()
+            # Map token index to name (e.g., 107 -> "HYPE")
+            token_index_to_name = {t["index"]: t["name"] for t in spot_meta["tokens"]}
+        except Exception as e:
+            print(f"Warning: Could not load token mapping: {e}")
+            token_index_to_name = {}
         
         matched_orders = []
         for order in open_orders:
-            # Match by coin (symbol with or without /USDC)
+            # Get the coin field (e.g., "@107")
             order_coin = order.get('coin', '')
-            print(f"DEBUG: Checking order - coin='{order_coin}', base_symbol='{base_symbol}', symbol='{symbol}'")
             
-            if order_coin == base_symbol or order_coin == symbol:
+            # Convert token index to name if it starts with '@'
+            actual_coin = order_coin
+            if order_coin.startswith('@'):
+                try:
+                    token_index = int(order_coin[1:])  # Remove '@' and convert to int
+                    actual_coin = token_index_to_name.get(token_index, order_coin)
+                except ValueError:
+                    pass
+            
+            # Match by comparing actual coin name to base symbol
+            if actual_coin == base_symbol or actual_coin == symbol:
                 matched_orders.append(order)
-                # Use base_symbol for cancellation instead of full symbol
+                # Use base_symbol for cancellation
                 result = self.cancel_order(base_symbol, order['oid'])
-                print(f"DEBUG: Cancel result for OID {order['oid']}: {result}")
                 results.append(result)
         
         # Summary logging
