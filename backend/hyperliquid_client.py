@@ -110,20 +110,24 @@ class HyperliquidClient:
         
         # Extract base symbol (remove /USDC if present)
         base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
+        print(f"DEBUG cancel_all_orders: symbol={symbol}, base_symbol={base_symbol}")
+        print(f"DEBUG cancel_all_orders: Found {len(open_orders)} open orders")
         
         # Get token index to name mapping from spot metadata
         try:
             spot_meta = self.info.spot_meta()
             # Map token index to name (e.g., 107 -> "HYPE")
             token_index_to_name = {t["index"]: t["name"] for t in spot_meta["tokens"]}
+            print(f"DEBUG cancel_all_orders: Loaded {len(token_index_to_name)} token mappings")
         except Exception as e:
             print(f"Warning: Could not load token mapping: {e}")
             token_index_to_name = {}
         
         matched_orders = []
-        for order in open_orders:
+        for i, order in enumerate(open_orders):
             # Get the coin field (e.g., "@107")
             order_coin = order.get('coin', '')
+            print(f"DEBUG cancel_all_orders: Order {i}: coin='{order_coin}', oid={order.get('oid')}")
             
             # Convert token index to name if it starts with '@'
             actual_coin = order_coin
@@ -131,15 +135,21 @@ class HyperliquidClient:
                 try:
                     token_index = int(order_coin[1:])  # Remove '@' and convert to int
                     actual_coin = token_index_to_name.get(token_index, order_coin)
-                except ValueError:
-                    pass
+                    print(f"DEBUG cancel_all_orders: Converted '{order_coin}' (index {token_index}) to '{actual_coin}'")
+                except ValueError as e:
+                    print(f"DEBUG cancel_all_orders: Failed to parse index from '{order_coin}': {e}")
             
             # Match by comparing actual coin name to base symbol
+            print(f"DEBUG cancel_all_orders: Comparing actual_coin='{actual_coin}' to base_symbol='{base_symbol}' or symbol='{symbol}'")
             if actual_coin == base_symbol or actual_coin == symbol:
+                print(f"DEBUG cancel_all_orders: MATCH! Canceling order {order['oid']}")
                 matched_orders.append(order)
                 # Use base_symbol for cancellation
                 result = self.cancel_order(base_symbol, order['oid'])
+                print(f"DEBUG cancel_all_orders: Cancel result: {result}")
                 results.append(result)
+            else:
+                print(f"DEBUG cancel_all_orders: NO MATCH - skipping order")
         
         # Summary logging
         print(f"Cancel orders summary: Found {len(open_orders)} total, canceled {len(results)} for {symbol}")
