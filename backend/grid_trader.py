@@ -106,10 +106,55 @@ class GridTrader:
         if self.thread:
             self.thread.join(timeout=5)
         
-        # Cancel all open orders
+        # Cancel all existing grid orders first
+        print("Canceling all grid orders...")
         self.client.cancel_all_orders(self.trading_symbol)
         self.active_orders = {}
         self._init_grid_state()
+        
+        # FIX ISSUE 2: Close all open positions after canceling grid orders
+        # This prevents the race condition where we cancel the sell order before it fills
+        self._refresh_balances()
+        if self.base_inventory > 0:
+            try:
+                print(f"Closing position: Selling {self.base_inventory} {self.symbol} at market...")
+                # Get current market price
+                current_price = self.client.get_current_price(self.symbol)
+                # Round inventory to asset precision
+                sell_size = round(self.base_inventory, self.size_decimals)
+                
+                # Place aggressive limit sell order (sell well below market for quick fill)
+                # Using 0.5% below market to ensure execution
+                sell_price = self._round_to_sig_figs(current_price * 0.995, 5)
+                
+                result = self.client.place_order(
+                    symbol=self.trading_symbol,
+                    is_buy=False,
+                    size=sell_size,
+                    price=sell_price
+                )
+                
+                # Check if order was placed successfully
+                if result and 'response' in result:
+                    response_data = result['response'].get('data', {})
+                    if 'statuses' in response_data and response_data['statuses']:
+                        status = response_data['statuses'][0]
+                        if 'resting' in status:
+                            print(f"✓ Liquidation order placed: Selling {sell_size} {self.symbol} at ${sell_price}")
+                            print(f"⚠️  Note: Please verify position closed on exchange. Order may still be filling.")
+                        elif 'filled' in status:
+                            print(f"✓ Position closed immediately: Sold {sell_size} {self.symbol}")
+                        else:
+                            print(f"⚠️  Warning: Liquidation order status unknown. Please check exchange.")
+                    else:
+                        print(f"⚠️  Warning: Could not verify liquidation order. Please close position manually on exchange.")
+                else:
+                    print(f"⚠️  Warning: Could not place liquidation order. Please close {self.base_inventory} {self.symbol} manually on exchange.")
+            except Exception as e:
+                print(f"Error closing position: {e}")
+                print(f"⚠️  WARNING: You still hold {self.base_inventory} {self.symbol}. Please close manually on exchange!")
+        
+        print("Grid trading stopped.")
     
     def _run_loop(self):
         self._place_initial_orders()
@@ -434,6 +479,7 @@ class GridTrader:
         Reconcile internal state with actual exchange orders
         - Find orders on exchange that we don't know about
         - Find orders in our state that are no longer on exchange
+        - Re-place buy orders at empty grid levels below current price
         """
         try:
             print("Running state reconciliation...")
@@ -478,6 +524,20 @@ class GridTrader:
             
             # Refresh balances for accuracy
             self._refresh_balances()
+            
+            # FIX ISSUE 1: Re-place buy orders at empty grid levels below current price
+            # This handles the case where price moved up past grid levels and then came back down
+            try:
+                current_price = self.client.get_current_price(self.symbol)
+                for grid_price in self.grid_prices:
+                    grid_state = self.grid_level_state[grid_price]
+                    
+                    # If grid level is empty AND price is above this level AND we have USDC
+                    if grid_state['status'] == 'empty' and grid_price < current_price and self.usdc_balance >= self.order_size:
+                        print(f"Re-placing buy order at {grid_price} (price crossed above and returned)")
+                        self._place_buy_order(grid_price)
+            except Exception as e:
+                print(f"Error re-placing buy orders: {e}")
             
             if not missing_oids and not ghost_oids:
                 print("✓ State reconciliation complete - all in sync")

@@ -72,6 +72,13 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-15: **FIXED GRID REBALANCING AND POSITION CLOSING** ✅
+  - **Issue 1 - Grid Rebalancing**: When price crosses above grid levels and returns, buy orders weren't being re-placed
+  - **Solution 1**: Enhanced reconciliation to automatically re-place buy orders at empty grid levels below current price
+  - **Issue 2 - Position Closing**: Stop button only canceled orders but didn't close open positions (sell held inventory)
+  - **Solution 2**: Updated stop function to automatically sell all held inventory at market price before stopping
+  - **Result**: Grid now properly rebalances after price movements, and positions close cleanly ✅
+
 - 2025-10-15: **FIXED ORDER SIZE PRECISION REQUIREMENT** ✅
   - **Root cause 1**: Orders were too small (< $1 each), below Hyperliquid's $10 minimum order value
   - **Solution 1**: Implemented automatic order size adjustment to meet $10 USD minimum requirement
