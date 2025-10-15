@@ -113,7 +113,9 @@ class HyperliquidClient:
         open_orders = self.get_open_orders()
         results = []
         for order in open_orders:
-            if order['coin'] == symbol:
+            # Match by coin (symbol with or without /USDC)
+            order_coin = order.get('coin', '')
+            if order_coin == symbol or order_coin == symbol.split('/')[0]:
                 result = self.cancel_order(symbol, order['oid'])
                 results.append(result)
         return results

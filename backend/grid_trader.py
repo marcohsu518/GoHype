@@ -4,13 +4,14 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 class GridTrader:
-    def __init__(self, client, symbol, lower_price, upper_price, grid_levels, total_investment):
+    def __init__(self, client, symbol, lower_price, upper_price, grid_levels, total_investment, is_spot=True):
         self.client = client
         self.symbol = symbol
         self.lower_price = lower_price
         self.upper_price = upper_price
         self.grid_levels = grid_levels
         self.total_investment = total_investment
+        self.is_spot = is_spot
         
         self.is_running = False
         self.thread = None
@@ -20,6 +21,13 @@ class GridTrader:
         self.grid_level_orders = {}
         self.filled_orders = []
         self.total_profit = 0.0
+        
+        # For spot trading, we need the full pair format (e.g., "HYPE/USDC")
+        # If only base symbol is provided, append "/USDC"
+        if self.is_spot and '/' not in self.symbol:
+            self.trading_symbol = f"{self.symbol}/USDC"
+        else:
+            self.trading_symbol = self.symbol
         
         self._calculate_grid_prices()
     
@@ -41,7 +49,7 @@ class GridTrader:
         if self.thread:
             self.thread.join(timeout=5)
         
-        self.client.cancel_all_orders(self.symbol)
+        self.client.cancel_all_orders(self.trading_symbol)
         self.active_orders = {}
         self.grid_level_orders = {}
     
@@ -58,15 +66,23 @@ class GridTrader:
     
     def _place_initial_orders(self):
         try:
+            # Use the base symbol for price lookup
             current_price = self.client.get_current_price(self.symbol)
+            print(f"Current price for {self.symbol}: {current_price}")
+            print(f"Placing initial orders for {self.trading_symbol}")
+            print(f"Grid levels: {self.grid_prices}")
             
             for grid_price in self.grid_prices:
                 if grid_price < current_price:
+                    print(f"Placing buy order at {grid_price}")
                     self._place_buy_order(grid_price)
                 elif grid_price > current_price:
+                    print(f"Placing sell order at {grid_price}")
                     self._place_sell_order(grid_price)
         except Exception as e:
             print(f"Error placing initial orders: {e}")
+            import traceback
+            traceback.print_exc()
     
     def _has_order_at_level(self, grid_price: float) -> bool:
         return grid_price in self.grid_level_orders
@@ -78,11 +94,12 @@ class GridTrader:
         try:
             size = round(self.order_size / price, 4)
             
+            # For spot orders, pass size and price as strings
             result = self.client.place_order(
-                symbol=self.symbol,
+                symbol=self.trading_symbol,
                 is_buy=True,
-                size=size,
-                price=price
+                size=str(size),
+                price=str(price)
             )
             
             if result and 'response' in result and 'data' in result['response']:
@@ -109,11 +126,12 @@ class GridTrader:
         try:
             size = round(self.order_size / price, 4)
             
+            # For spot orders, pass size and price as strings
             result = self.client.place_order(
-                symbol=self.symbol,
+                symbol=self.trading_symbol,
                 is_buy=False,
-                size=size,
-                price=price
+                size=str(size),
+                price=str(price)
             )
             
             if result and 'response' in result and 'data' in result['response']:

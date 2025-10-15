@@ -82,14 +82,21 @@ def start_grid():
         if grid_trader and grid_trader.is_running:
             return jsonify({'error': 'Grid trader already running'}), 400
         
+        # Create grid trader for spot trading (is_spot=True)
         grid_trader = GridTrader(
             client=hl_client,
             symbol=symbol,
             lower_price=lower_price,
             upper_price=upper_price,
             grid_levels=grid_levels,
-            total_investment=total_investment
+            total_investment=total_investment,
+            is_spot=True  # Enable spot trading
         )
+        
+        print(f"Starting grid trader for {symbol}")
+        print(f"Price range: {lower_price} - {upper_price}")
+        print(f"Grid levels: {grid_levels}")
+        print(f"Investment: {total_investment}")
         
         grid_trader.start()
         
@@ -99,6 +106,9 @@ def start_grid():
             'config': grid_trader.get_config()
         })
     except Exception as e:
+        print(f"Error starting grid: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 @app.route('/api/stop_grid', methods=['POST'])
