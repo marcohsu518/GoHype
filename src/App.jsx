@@ -4,16 +4,9 @@ import { Play, Square, TrendingUp, DollarSign, Activity, Settings } from 'lucide
 import GridChart from './components/GridChart'
 import './App.css'
 
-const getApiUrl = () => {
-  if (window.location.hostname.includes('replit.dev')) {
-    const hostname = window.location.hostname
-    const apiHostname = hostname.replace('-5000.', '-8000.')
-    return `https://${apiHostname}/api`
-  }
-  return 'http://localhost:8000/api'
-}
-
-const API_URL = getApiUrl()
+// Use relative path for API calls - Vite will proxy to backend
+const API_URL = '/api'
+console.log('API_URL:', API_URL)
 
 function App() {
   const [connected, setConnected] = useState(false)
