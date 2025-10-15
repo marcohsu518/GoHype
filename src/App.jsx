@@ -86,7 +86,8 @@ function App() {
       console.error('Failed to fetch spot pairs:', err)
       const errorMsg = err.response?.data?.error || 'Failed to load trading pairs from Hyperliquid'
       setError(errorMsg)
-      setSpotPairs([])
+      // DON'T clear the existing pairs on error - keep them so the UI doesn't break
+      // setSpotPairs([])
     } finally {
       setLoadingPairs(false)
     }

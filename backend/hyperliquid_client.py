@@ -107,12 +107,25 @@ class HyperliquidClient:
     def cancel_all_orders(self, symbol):
         open_orders = self.get_open_orders()
         results = []
+        
+        # Extract base symbol (remove /USDC if present)
+        base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
+        
+        matched_orders = []
         for order in open_orders:
             # Match by coin (symbol with or without /USDC)
             order_coin = order.get('coin', '')
-            if order_coin == symbol or order_coin == symbol.split('/')[0]:
+            
+            if order_coin == base_symbol or order_coin == symbol:
+                matched_orders.append(order)
                 result = self.cancel_order(symbol, order['oid'])
                 results.append(result)
+        
+        # Summary logging
+        print(f"Cancel orders summary: Found {len(open_orders)} total, canceled {len(results)} for {symbol}")
+        if len(matched_orders) > 0:
+            print(f"  Canceled OIDs: {[o['oid'] for o in matched_orders[:5]]}" + (" ..." if len(matched_orders) > 5 else ""))
+        
         return results
     
     def get_asset_size_decimals(self, symbol):
