@@ -96,9 +96,21 @@ class HyperliquidClient:
         return order_result
     
     def cancel_order(self, symbol, oid):
-        # For spot orders, use only the base symbol (e.g., "HYPE" not "HYPE/USDC")
+        # For spot orders, extract base symbol and use it
         base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
+        print(f"DEBUG cancel_order: Canceling {symbol} (base: {base_symbol}), OID: {oid}")
+        
         cancel_result = self.exchange.cancel(base_symbol, oid)
+        
+        # Log the actual result to see if it's really succeeding
+        print(f"DEBUG cancel_order: API response: {cancel_result}")
+        
+        # Check if the result indicates success
+        if cancel_result and 'response' in cancel_result:
+            if cancel_result['response'].get('type') == 'error':
+                print(f"ERROR: Cancel failed for OID {oid}: {cancel_result['response'].get('data')}")
+                return None
+        
         return cancel_result
     
     def get_open_orders(self, user=None):
