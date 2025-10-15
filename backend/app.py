@@ -29,15 +29,40 @@ def connect():
         if not wallet_address or not private_key:
             return jsonify({'error': 'Wallet address and private key required'}), 400
         
-        hl_client = HyperliquidClient(wallet_address, private_key, is_mainnet)
-        account_state = hl_client.get_account_state()
+        if not wallet_address.startswith('0x'):
+            return jsonify({'error': 'Invalid wallet address format. Must start with 0x'}), 400
         
-        return jsonify({
-            'success': True,
-            'account': account_state
-        })
+        print(f"Attempting to connect to {'Mainnet' if is_mainnet else 'Testnet'}")
+        print(f"Wallet: {wallet_address}")
+        
+        try:
+            hl_client = HyperliquidClient(wallet_address, private_key, is_mainnet)
+            account_state = hl_client.get_account_state()
+            
+            print(f"Successfully connected! Account balance: {account_state.get('balance')}")
+            
+            return jsonify({
+                'success': True,
+                'account': account_state
+            })
+        except ValueError as ve:
+            print(f"ValueError during connection: {str(ve)}")
+            return jsonify({'error': f'Invalid credentials: {str(ve)}'}), 400
+        except Exception as conn_err:
+            print(f"Connection error: {str(conn_err)}")
+            error_msg = str(conn_err)
+            if 'private key' in error_msg.lower():
+                return jsonify({'error': 'Invalid private key format'}), 400
+            elif 'network' in error_msg.lower() or 'connection' in error_msg.lower():
+                return jsonify({'error': 'Unable to connect to Hyperliquid API. Please check your internet connection.'}), 500
+            else:
+                return jsonify({'error': f'Connection failed: {error_msg}'}), 500
+            
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        print(f"Unexpected error in connect endpoint: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': f'Server error: {str(e)}'}), 500
 
 @app.route('/api/start_grid', methods=['POST'])
 def start_grid():

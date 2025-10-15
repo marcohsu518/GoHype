@@ -68,7 +68,19 @@ function App() {
 
   const handleConnect = async () => {
     setError('')
+    
+    if (!walletAddress || !privateKey) {
+      setError('Please enter both wallet address and private key')
+      return
+    }
+    
+    if (!walletAddress.startsWith('0x')) {
+      setError('Wallet address must start with 0x')
+      return
+    }
+    
     try {
+      console.log('Connecting to:', API_URL)
       const response = await axios.post(`${API_URL}/connect`, {
         wallet_address: walletAddress,
         private_key: privateKey,
@@ -77,10 +89,13 @@ function App() {
       
       if (response.data.success) {
         setConnected(true)
+        setError('')
         alert('Connected successfully!')
       }
     } catch (err) {
-      setError(err.response?.data?.error || 'Connection failed')
+      console.error('Connection error:', err)
+      const errorMsg = err.response?.data?.error || err.message || 'Connection failed'
+      setError(`Connection failed: ${errorMsg}. Please check your credentials and try again.`)
     }
   }
 
@@ -158,6 +173,14 @@ function App() {
                 />
                 Use Mainnet (Testnet by default)
               </label>
+            </div>
+            <div className="info-box">
+              <strong>📝 Need Hyperliquid credentials?</strong>
+              <ul>
+                <li><strong>Testnet</strong>: Visit <a href="https://app.hyperliquid-testnet.xyz" target="_blank" rel="noopener noreferrer">Hyperliquid Testnet</a> to create a test wallet</li>
+                <li><strong>Mainnet</strong>: Use your existing Hyperliquid wallet and private key</li>
+                <li>Always test on testnet first before using real funds!</li>
+              </ul>
             </div>
             {error && <div className="error">{error}</div>}
             <button className="btn btn-primary" onClick={handleConnect}>

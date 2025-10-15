@@ -180,6 +180,35 @@
   font-size: 14px;
 }
 
+.info-box {
+  background: #dbeafe;
+  color: #1e40af;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  font-size: 14px;
+  border-left: 4px solid #3b82f6;
+}
+
+.info-box strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.info-box ul {
+  margin: 8px 0 0 20px;
+  padding: 0;
+}
+
+.info-box li {
+  margin-bottom: 5px;
+}
+
+.info-box a {
+  color: #1e40af;
+  text-decoration: underline;
+}
+
 .stat-item {
   display: flex;
   justify-content: space-between;
