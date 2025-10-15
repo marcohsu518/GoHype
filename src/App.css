@@ -92,23 +92,55 @@
   color: #555;
 }
 
-.form-group input {
+.form-group input,
+.form-group select.select-input {
   width: 100%;
   padding: 12px;
   border: 2px solid #e5e7eb;
   border-radius: 8px;
   font-size: 14px;
   transition: border-color 0.2s;
+  background-color: white;
 }
 
-.form-group input:focus {
+.form-group input:focus,
+.form-group select.select-input:focus {
   outline: none;
   border-color: #667eea;
 }
 
-.form-group input:disabled {
+.form-group input:disabled,
+.form-group select.select-input:disabled {
   background: #f3f4f6;
   cursor: not-allowed;
+}
+
+.form-group select.select-input {
+  cursor: pointer;
+}
+
+.loading-text {
+  padding: 12px;
+  color: #667eea;
+  font-style: italic;
+  font-size: 14px;
+}
+
+.error-text {
+  padding: 12px;
+  color: #dc2626;
+  font-size: 14px;
+  background: #fee2e2;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+}
+
+.help-text {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: normal;
 }
 
 .checkbox-group label {
@@ -163,6 +195,16 @@
 
 .btn-danger:hover {
   background: #dc2626;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: #6b7280;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #4b5563;
   transform: translateY(-1px);
 }
 

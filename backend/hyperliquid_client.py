@@ -63,3 +63,29 @@ class HyperliquidClient:
                 result = self.cancel_order(symbol, order['oid'])
                 results.append(result)
         return results
+    
+    def get_spot_pairs(self):
+        """Get all available spot trading pairs."""
+        spot_meta = self.info.spot_meta()
+        
+        # Build token mapping
+        tokens = {t["index"]: t["name"] for t in spot_meta["tokens"]}
+        
+        # Build spot pairs
+        spot_pairs = []
+        for pair in spot_meta["universe"]:
+            base_idx = pair["tokens"][0]
+            quote_idx = pair["tokens"][1]
+            base = tokens.get(base_idx, "")
+            quote = tokens.get(quote_idx, "")
+            
+            if base and quote:
+                # Store both the display name and the coin name used in API
+                spot_pairs.append({
+                    "name": pair.get("name", f"{base}/{quote}"),
+                    "display": f"{base}/{quote}",
+                    "base": base,
+                    "quote": quote
+                })
+        
+        return spot_pairs

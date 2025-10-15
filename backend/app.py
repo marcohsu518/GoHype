@@ -148,5 +148,25 @@ def get_price(symbol):
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/spot-pairs', methods=['GET'])
+def get_spot_pairs():
+    global hl_client
+    
+    if not hl_client:
+        return jsonify({'error': 'Not connected'}), 400
+    
+    try:
+        spot_pairs = hl_client.get_spot_pairs()
+        return jsonify({
+            'success': True,
+            'pairs': spot_pairs,
+            'count': len(spot_pairs)
+        })
+    except Exception as e:
+        print(f"Error fetching spot pairs: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8000, debug=True)

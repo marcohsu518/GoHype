@@ -15,7 +15,7 @@ function App() {
   const [privateKey, setPrivateKey] = useState('')
   const [isMainnet, setIsMainnet] = useState(false)
   
-  const [symbol, setSymbol] = useState('ETH')
+  const [symbol, setSymbol] = useState('')
   const [lowerPrice, setLowerPrice] = useState('')
   const [upperPrice, setUpperPrice] = useState('')
   const [gridLevels, setGridLevels] = useState('10')
@@ -24,6 +24,8 @@ function App() {
   const [status, setStatus] = useState(null)
   const [currentPrice, setCurrentPrice] = useState(null)
   const [error, setError] = useState('')
+  const [spotPairs, setSpotPairs] = useState([])
+  const [loadingPairs, setLoadingPairs] = useState(false)
 
   useEffect(() => {
     checkStatus()
@@ -38,6 +40,12 @@ function App() {
       return () => clearInterval(interval)
     }
   }, [connected, symbol])
+  
+  useEffect(() => {
+    if (connected) {
+      fetchSpotPairs()
+    }
+  }, [connected])
 
   const checkStatus = async () => {
     try {
@@ -56,6 +64,33 @@ function App() {
       setCurrentPrice(response.data.price)
     } catch (err) {
       console.error('Price fetch failed:', err)
+    }
+  }
+  
+  const fetchSpotPairs = async () => {
+    setLoadingPairs(true)
+    setError('')
+    try {
+      const response = await axios.get(`${API_URL}/spot-pairs`)
+      if (response.data.success) {
+        setSpotPairs(response.data.pairs)
+        // Set default symbol to first pair's base token if available
+        if (response.data.pairs.length > 0 && !symbol) {
+          setSymbol(response.data.pairs[0].base)
+        }
+        
+        // Check if we got an empty list despite success
+        if (response.data.pairs.length === 0) {
+          setError('No trading pairs available. This may be a connection issue.')
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch spot pairs:', err)
+      const errorMsg = err.response?.data?.error || 'Failed to load trading pairs from Hyperliquid'
+      setError(errorMsg)
+      setSpotPairs([])
+    } finally {
+      setLoadingPairs(false)
     }
   }
 
@@ -186,14 +221,40 @@ function App() {
               <div className="card">
                 <h2><Settings /> Grid Configuration</h2>
                 <div className="form-group">
-                  <label>Trading Pair</label>
-                  <input
-                    type="text"
-                    value={symbol}
-                    onChange={(e) => setSymbol(e.target.value)}
-                    placeholder="ETH"
-                    disabled={trading}
-                  />
+                  <label>Trading Pair (Spot)</label>
+                  {loadingPairs ? (
+                    <div className="loading-text">Loading pairs...</div>
+                  ) : spotPairs.length === 0 ? (
+                    <div>
+                      <div className="error-text">No trading pairs loaded</div>
+                      <button 
+                        className="btn btn-secondary" 
+                        onClick={fetchSpotPairs}
+                        style={{marginTop: '10px'}}
+                      >
+                        Retry Loading Pairs
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <select
+                        value={symbol}
+                        onChange={(e) => setSymbol(e.target.value)}
+                        disabled={trading}
+                        className="select-input"
+                      >
+                        <option value="">Select a trading pair</option>
+                        {spotPairs.map((pair, index) => (
+                          <option key={index} value={pair.base}>
+                            {pair.display} - {pair.base}
+                          </option>
+                        ))}
+                      </select>
+                      <small className="help-text">
+                        {spotPairs.length} spot pairs available
+                      </small>
+                    </>
+                  )}
                 </div>
                 <div className="form-group">
                   <label>Lower Price</label>
