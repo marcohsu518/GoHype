@@ -17,11 +17,53 @@ class HyperliquidClient:
         self.exchange = Exchange(account, base_url)
     
     def get_account_state(self):
+        """Get account state for perpetual/margin trading"""
         user_state = self.info.user_state(self.wallet_address)
         return {
             'address': self.wallet_address,
             'balance': user_state.get('marginSummary', {}).get('accountValue', 0),
             'positions': user_state.get('assetPositions', [])
+        }
+    
+    def get_spot_balance(self):
+        """Get spot account balances and calculate total USD value"""
+        spot_state = self.info.spot_user_state(self.wallet_address)
+        balances = spot_state.get('balances', [])
+        
+        # Calculate total USD value from all spot balances
+        total_usd = 0.0
+        balance_details = []
+        
+        for balance in balances:
+            coin = balance.get('coin', '')
+            total = float(balance.get('total', 0))
+            hold = float(balance.get('hold', 0))
+            available = total - hold
+            
+            balance_details.append({
+                'coin': coin,
+                'total': total,
+                'hold': hold,
+                'available': available
+            })
+            
+            # For USDC, use direct value; for other tokens, we'd need to get their USD price
+            if coin == 'USDC':
+                total_usd += total
+            else:
+                # Try to get the USD value by fetching the token's price
+                try:
+                    # For spot tokens, try to get price in terms of USDC
+                    price = self.get_current_price(coin)
+                    total_usd += total * price
+                except:
+                    # If we can't get the price, skip it or log
+                    print(f"Could not get price for {coin}, skipping USD valuation")
+        
+        return {
+            'address': self.wallet_address,
+            'total_usd': total_usd,
+            'balances': balance_details
         }
     
     def get_current_price(self, symbol):

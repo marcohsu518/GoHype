@@ -176,11 +176,17 @@ def get_balance():
         return jsonify({'error': 'Not connected'}), 400
     
     try:
-        account_state = hl_client.get_account_state()
-        balance = float(account_state.get('balance', 0))
+        # For spot trading, fetch spot account balance
+        spot_balance_data = hl_client.get_spot_balance()
+        balance = float(spot_balance_data.get('total_usd', 0))
+        
+        print(f"Spot balance fetched: ${balance:.2f} USD")
+        print(f"Balance details: {spot_balance_data.get('balances', [])}")
+        
         return jsonify({
             'success': True,
-            'balance': balance
+            'balance': balance,
+            'balances': spot_balance_data.get('balances', [])
         })
     except Exception as e:
         print(f"Error fetching balance: {str(e)}")
