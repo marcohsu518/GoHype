@@ -64,6 +64,16 @@ The bot divides a price range into equal grid levels and:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-15: **SPOT-ONLY TRADING FOCUS** - Removed all perpetual futures influences
+  - **Cleaned up codebase**: Removed `get_account_state()` method that fetched perpetual/margin data
+  - **Spot order placement**: Removed `reduce_only` parameter (perpetual-specific) from `place_order()`
+  - **Connection flow**: Updated `/api/connect` to use `get_spot_balance()` instead of perpetual account state
+  - **Price fetching**: Updated `get_current_price()` to prioritize spot pair format (symbol/USDC)
+  - **Symbol handling**: Grid trader auto-converts base symbols (e.g., "HYPE") to spot pairs ("HYPE/USDC")
+  - **Order parameters**: Size and price now passed as strings (required by Hyperliquid SDK for spot)
+  - **Trading symbol logic**: Added `trading_symbol` attribute to handle spot pair format correctly
+  - **Comprehensive logging**: Added detailed debug output for order placement troubleshooting
+
 - 2025-10-15: Major UX improvements
   - **Mainnet Default**: Changed default connection to mainnet instead of testnet
   - **Wallet Balance**: Added real-time wallet balance fetching and display

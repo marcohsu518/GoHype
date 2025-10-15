@@ -37,13 +37,19 @@ def connect():
         
         try:
             hl_client = HyperliquidClient(wallet_address, private_key, is_mainnet)
-            account_state = hl_client.get_account_state()
             
-            print(f"Successfully connected! Account balance: {account_state.get('balance')}")
+            # For spot trading, get spot account balance
+            spot_balance = hl_client.get_spot_balance()
+            
+            print(f"Successfully connected! Spot balance: ${spot_balance.get('total_usd', 0):.2f} USD")
             
             return jsonify({
                 'success': True,
-                'account': account_state
+                'account': {
+                    'address': wallet_address,
+                    'balance': spot_balance.get('total_usd', 0),
+                    'balances': spot_balance.get('balances', [])
+                }
             })
         except ValueError as ve:
             print(f"ValueError during connection: {str(ve)}")

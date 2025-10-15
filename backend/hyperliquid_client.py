@@ -16,15 +16,6 @@ class HyperliquidClient:
         self.info = Info(base_url, skip_ws=True)
         self.exchange = Exchange(account, base_url)
     
-    def get_account_state(self):
-        """Get account state for perpetual/margin trading"""
-        user_state = self.info.user_state(self.wallet_address)
-        return {
-            'address': self.wallet_address,
-            'balance': user_state.get('marginSummary', {}).get('accountValue', 0),
-            'positions': user_state.get('assetPositions', [])
-        }
-    
     def get_spot_balance(self):
         """Get spot account balances and calculate total USD value"""
         spot_state = self.info.spot_user_state(self.wallet_address)
@@ -67,17 +58,21 @@ class HyperliquidClient:
         }
     
     def get_current_price(self, symbol):
+        """Get current price for a spot pair symbol"""
         all_mids = self.info.all_mids()
         
-        # Try exact symbol match first (for perps)
+        # Try exact symbol match first (e.g., "HYPE/USDC")
         if symbol in all_mids:
             return float(all_mids[symbol])
         
-        # For spot pairs, try finding by base token name
-        # Spot pairs might be keyed as "@1", "@2", etc. or with full pair names
+        # Try with /USDC suffix for spot pairs
+        spot_symbol = f"{symbol}/USDC" if '/' not in symbol else symbol
+        if spot_symbol in all_mids:
+            return float(all_mids[spot_symbol])
+        
+        # Try finding by base token name (for tokens that might have different formatting)
         for key, price in all_mids.items():
-            # Check if the key starts with the symbol
-            if key.startswith(symbol):
+            if key.startswith(symbol) and '/' in key:
                 return float(price)
         
         # If still not found, log available keys for debugging
@@ -88,14 +83,14 @@ class HyperliquidClient:
         l2_snapshot = self.info.l2_snapshot(symbol)
         return l2_snapshot
     
-    def place_order(self, symbol, is_buy, size, price, reduce_only=False):
+    def place_order(self, symbol, is_buy, size, price):
+        """Place a spot limit order (GTC - Good Til Canceled)"""
         order_result = self.exchange.order(
             symbol,
             is_buy,
             size,
             price,
-            {"limit": {"tif": "Gtc"}},
-            reduce_only=reduce_only
+            {"limit": {"tif": "Gtc"}}
         )
         return order_result
     
