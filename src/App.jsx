@@ -29,6 +29,9 @@ function App() {
   const [error, setError] = useState('')
   const [spotPairs, setSpotPairs] = useState([])
   const [loadingPairs, setLoadingPairs] = useState(false)
+  const [volatilityData, setVolatilityData] = useState(null)
+  const [loadingVolatility, setLoadingVolatility] = useState(false)
+  const [showVolatilityPanel, setShowVolatilityPanel] = useState(false)
 
   useEffect(() => {
     checkStatus()
@@ -199,6 +202,40 @@ function App() {
     }
   }
 
+  const fetchVolatilityAnalysis = async () => {
+    if (!symbol) {
+      setError('Please select a trading pair first')
+      return
+    }
+    
+    setLoadingVolatility(true)
+    setError('')
+    
+    try {
+      const response = await axios.post(`${API_URL}/volatility-analysis`, {
+        symbol: symbol,
+        lookback_days: 90,
+        interval: '1d',
+        k_factor: 1.5,
+        target_profit: 1.0
+      })
+      
+      if (response.data.success) {
+        setVolatilityData(response.data)
+        // Auto-fill grid parameters with recommendations
+        const rec = response.data.recommendations
+        setLowerPrice(rec.lower_bound.toString())
+        setUpperPrice(rec.upper_bound.toString())
+        setGridLevels(rec.recommended_grids.toString())
+      }
+    } catch (err) {
+      console.error('Volatility analysis failed:', err)
+      setError(err.response?.data?.error || 'Failed to analyze volatility')
+    } finally {
+      setLoadingVolatility(false)
+    }
+  }
+
   return (
     <div className="app">
       <header className="header">
@@ -293,6 +330,50 @@ function App() {
                         {spotPairs.length} spot pairs available
                       </small>
                     </>
+                  )}
+                </div>
+                <div className="form-group">
+                  <button 
+                    className="btn btn-secondary"
+                    onClick={fetchVolatilityAnalysis}
+                    disabled={!symbol || loadingVolatility || trading}
+                    style={{width: '100%', marginBottom: '15px'}}
+                  >
+                    {loadingVolatility ? '🔄 Analyzing...' : '🎯 Auto-Configure with Volatility Analysis'}
+                  </button>
+                  {volatilityData && (
+                    <div className="volatility-panel">
+                      <h4>📊 Volatility Analysis Results</h4>
+                      <div className="volatility-stats">
+                        <div className="stat-row">
+                          <span>Current Price:</span>
+                          <strong>${volatilityData.recommendations.current_price}</strong>
+                        </div>
+                        <div className="stat-row">
+                          <span>Daily Volatility:</span>
+                          <strong>{volatilityData.recommendations.volatility_percent}%</strong>
+                        </div>
+                        <div className="stat-row">
+                          <span>Recommended Range:</span>
+                          <strong>${volatilityData.recommendations.lower_bound} - ${volatilityData.recommendations.upper_bound}</strong>
+                        </div>
+                        <div className="stat-row">
+                          <span>Grid Levels:</span>
+                          <strong>{volatilityData.recommendations.recommended_grids}</strong>
+                        </div>
+                        <div className="stat-row">
+                          <span>Grid Spacing:</span>
+                          <strong>{volatilityData.recommendations.grid_spacing_percent}%</strong>
+                        </div>
+                        <div className="stat-row">
+                          <span>Touch Probability:</span>
+                          <strong>{volatilityData.recommendations.touch_probability}%</strong>
+                        </div>
+                      </div>
+                      <small className="help-text">
+                        Based on {volatilityData.recommendations.data_points} days of historical data
+                      </small>
+                    </div>
                   )}
                 </div>
                 <div className="form-group">

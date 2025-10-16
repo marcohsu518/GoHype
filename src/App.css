@@ -396,3 +396,49 @@
   background: #fee2e2;
   color: #991b1b;
 }
+
+.volatility-panel {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 15px;
+  color: white;
+}
+
+.volatility-panel h4 {
+  margin: 0 0 15px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.volatility-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+}
+
+.stat-row span {
+  opacity: 0.9;
+  font-size: 13px;
+}
+
+.stat-row strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.volatility-panel .help-text {
+  color: rgba(255, 255, 255, 0.8);
+  display: block;
+  margin-top: 8px;
+}
