@@ -336,6 +336,47 @@ function App() {
                     </>
                   )}
                 </div>
+                
+                <div className="form-group">
+                  <label>📈 Volatility Analysis Settings</label>
+                  <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px'}}>
+                    <div>
+                      <label style={{fontSize: '0.9rem', color: '#888'}}>Lookback Period (days)</label>
+                      <input
+                        type="number"
+                        value={lookbackDays}
+                        onChange={(e) => setLookbackDays(parseInt(e.target.value) || 90)}
+                        min="7"
+                        max="365"
+                        disabled={trading}
+                        className="input-field"
+                        placeholder="90"
+                      />
+                    </div>
+                    <div>
+                      <label style={{fontSize: '0.9rem', color: '#888'}}>Timeframe</label>
+                      <select
+                        value={timeframe}
+                        onChange={(e) => setTimeframe(e.target.value)}
+                        disabled={trading}
+                        className="select-input"
+                      >
+                        <option value="1m">1 Minute</option>
+                        <option value="5m">5 Minutes</option>
+                        <option value="15m">15 Minutes</option>
+                        <option value="30m">30 Minutes</option>
+                        <option value="1h">1 Hour</option>
+                        <option value="4h">4 Hours</option>
+                        <option value="1d">1 Day</option>
+                        <option value="1w">1 Week</option>
+                      </select>
+                    </div>
+                  </div>
+                  <small className="help-text" style={{display: 'block', marginBottom: '10px'}}>
+                    Configure historical data for volatility calculation
+                  </small>
+                </div>
+                
                 <div className="form-group">
                   <button 
                     className="btn btn-secondary"
@@ -375,7 +416,7 @@ function App() {
                         </div>
                       </div>
                       <small className="help-text">
-                        Based on {volatilityData.recommendations.data_points} days of historical data
+                        Based on {volatilityData.recommendations.data_points} days of historical data ({volatilityData.config?.timeframe || volatilityData.config?.interval || '1d'} candles, {volatilityData.config?.lookback_days || 90} day lookback)
                       </small>
                     </div>
                   )}
