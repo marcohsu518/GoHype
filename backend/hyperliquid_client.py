@@ -199,3 +199,39 @@ class HyperliquidClient:
                 })
         
         return spot_pairs
+    
+    def get_historical_candles(self, symbol, interval="1d", lookback_days=90):
+        """
+        Fetch historical OHLCV candle data for volatility analysis.
+        
+        Args:
+            symbol: Trading pair symbol (e.g., "HYPE/USDC")
+            interval: Candle interval (1m, 5m, 15m, 30m, 1h, 4h, 1d, etc.)
+            lookback_days: Number of days of historical data to fetch
+        
+        Returns:
+            List of candle dictionaries with OHLCV data
+        """
+        import time
+        
+        # Extract base symbol (e.g., "HYPE" from "HYPE/USDC")
+        base_symbol = symbol.split('/')[0] if '/' in symbol else symbol
+        
+        # Calculate timestamps (in milliseconds)
+        end_time = int(time.time() * 1000)
+        start_time = end_time - (lookback_days * 24 * 60 * 60 * 1000)
+        
+        try:
+            # Fetch candles from Hyperliquid
+            candles = self.info.candles_snapshot(
+                coin=base_symbol,
+                interval=interval,
+                startTime=start_time,
+                endTime=end_time
+            )
+            
+            print(f"Fetched {len(candles)} candles for {symbol} ({interval} interval, {lookback_days} days)")
+            return candles
+        except Exception as e:
+            print(f"Error fetching historical candles for {symbol}: {e}")
+            return []

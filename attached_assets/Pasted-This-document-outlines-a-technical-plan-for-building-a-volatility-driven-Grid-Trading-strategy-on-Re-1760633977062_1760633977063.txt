@@ -1,0 +1,166 @@
+This document outlines a technical plan for building a volatility-driven Grid Trading strategy on Replit, specifically targeting the **Hyperliquid Decentralized Exchange (DEX)**.
+
+This approach uses historical price data to calculate asset volatility, which then informs the optimal parameters (price range and number of grids) for the trading bot.
+
+-----
+
+# Hyperliquid Volatility-Driven Grid Trading Strategy
+
+## 1\. Data Retrieval: Fetching Price Data from Hyperliquid
+
+To calculate volatility, you first need a time series of historical prices. Since Hyperliquid is a specialized DEX, the standard `ccxt` library might not have comprehensive OHLCV support, or you may need to use a dedicated SDK or a data provider that aggregates Hyperliquid data.
+
+### **Recommended Approach (Using Hyperliquid's Dedicated SDK)**
+
+The most reliable way is often to use the official **Hyperliquid Python SDK** or a robust third-party API that provides historical candlestick data for the perpetuals market.
+
+  * **Required Library:** `hyperliquid-python-sdk`
+  * **Data Endpoint:** You will need to access a function within the SDK or a connected data service (like CoinAPI, Dwellir, or the SDK's info endpoint) that can provide OHLCV (Open, High, Low, Close, Volume) data for a specific time frame.
+
+**Conceptual Code Structure (Adaptation Required based on actual SDK functions):**
+
+```python
+import pandas as pd
+import numpy as np
+# from hyperliquid.sdk import Hyperliquid (Note: Actual SDK usage may vary)
+
+def fetch_hyperliquid_ohlcv(coin_symbol: str, timeframe: str, since_days: int) -> pd.DataFrame:
+    """
+    Fetches historical price data for a Hyperliquid perpetual contract.
+    NOTE: Replace this with actual SDK/API calls that return OHLCV data.
+    """
+    # Example placeholder: Assuming a function exists to get candlestick data
+    # In reality, you'll need to check the Hyperliquid SDK or a data provider
+    # for the most straightforward way to get historical candlestick data (e.g., 1d, 1h).
+    
+    print(f"Fetching {timeframe} data for {coin_symbol} over {since_days} days...")
+    # --- Actual API/SDK Call Placeholder ---
+    # Example using a mock DataFrame for demonstration:
+    data = {
+        'timestamp': pd.to_datetime(pd.date_range(end=pd.Timestamp.now(), periods=since_days, freq=timeframe[0])),
+        'close': np.random.uniform(2000, 3000, since_days) # Mock prices
+    }
+    df = pd.DataFrame(data).set_index('timestamp')
+    # --- End Placeholder ---
+    
+    # Ensure the DataFrame has a 'close' column and is indexed by time.
+    return df
+```
+
+## 2\. Volatility Calculation
+
+Volatility is the key input for designing the grid. We will use the **Standard Deviation of Log Returns** for a statistically robust measure of price fluctuation.
+
+  * **Required Libraries:** `pandas`, `numpy`
+  * **Formula for Log Returns:** $R_t = \ln(P_t / P_{t-1})$
+  * **Formula for Volatility:** $\sigma = \text{StdDev}(R)$
+
+<!-- end list -->
+
+```python
+def calculate_daily_volatility(df: pd.DataFrame) -> float:
+    """
+    Calculates the Standard Deviation of Log Returns (Daily Volatility).
+    Assumes the DataFrame 'df' uses a daily ('1d') or similar consistent timeframe.
+    """
+    # 1. Calculate Log Returns
+    # R_t = ln(P_t / P_{t-1})
+    df['log_returns'] = np.log(df['close'] / df['close'].shift(1))
+    
+    # 2. Calculate the Standard Deviation of the returns
+    daily_vol = df['log_returns'].std()
+    
+    return daily_vol
+```
+
+## 3\. Grid Parameter Design and Recommendation
+
+The calculated volatility is used to set the boundaries and spacing of the grid.
+
+  * **Goal:** Set the trading range to cover $k$ times the calculated daily volatility $(\sigma)$ around the current price.
+
+<!-- end list -->
+
+```python
+def recommend_grid_parameters(
+    df: pd.DataFrame, 
+    daily_vol: float, 
+    k_factor: float = 2.0, 
+    min_grid_spacing_percent: float = 0.005
+) -> dict:
+    """
+    Recommends grid trading parameters based on current price and volatility.
+    
+    :param k_factor: Multiplier for volatility to determine the range (e.g., 2.0 covers +/- 2-sigma).
+    :param min_grid_spacing_percent: The minimum desired percentage distance between grid lines (e.g., 0.005 = 0.5%).
+    """
+    current_price = df['close'].iloc[-1]
+    
+    # Calculate the absolute price range based on volatility (k * daily_vol)
+    vol_price_range = k_factor * daily_vol * current_price
+    
+    # 1. Define the Price Range
+    upper_bound = current_price + vol_price_range
+    lower_bound = current_price - vol_price_range
+    total_range = upper_bound - lower_bound
+    
+    # 2. Define the Grid Spacing (Based on a minimum profit per grid)
+    # Using a fixed percentage (e.g., 0.5%) as the minimum desired spacing/profit
+    grid_spacing_absolute = current_price * min_grid_spacing_percent 
+    
+    # 3. Calculate the Suggested Number of Grids
+    # Num Grids ≈ Total Range / Desired Spacing
+    num_grids = round(total_range / grid_spacing_absolute)
+    
+    return {
+        'Coin': df['coin'].iloc[-1] if 'coin' in df.columns else 'N/A',
+        'Current_Price': f"{current_price:.4f}",
+        'Daily_Volatility': f"{daily_vol:.4f}",
+        'Volatility_Factor_k': k_factor,
+        'Upper_Bound': f"{upper_bound:.4f}",
+        'Lower_Bound': f"{lower_bound:.4f}",
+        'Grid_Spacing_Absolute': f"{grid_spacing_absolute:.4f}",
+        'Suggested_Number_of_Grids': num_grids
+    }
+```
+
+## 4\. Main Program Execution
+
+```python
+if __name__ == '__main__':
+    # --- Configuration ---
+    SYMBOL = 'ETH' # Example: ETH/USD perpetual on Hyperliquid
+    TIMEFRAME = '1d' # Daily bars for volatility calculation
+    SINCE_DAYS = 90 # Lookback period (last 90 days)
+    K_FACTOR = 1.5 # Setting range to +/- 1.5 sigma
+    MIN_PROFIT_PER_GRID = 0.005 # 0.5% minimum profit/spacing per grid
+
+    # 1. Fetch Data
+    price_data = fetch_hyperliquid_ohlcv(SYMBOL, TIMEFRAME, SINCE_DAYS)
+    
+    if price_data.empty:
+        print("ERROR: Could not fetch price data. Check Hyperliquid SDK/API connection.")
+    else:
+        # 2. Calculate Volatility
+        volatility = calculate_daily_volatility(price_data)
+        
+        # 3. Recommend Grid Parameters
+        params = recommend_grid_parameters(
+            price_data, 
+            volatility, 
+            k_factor=K_FACTOR, 
+            base_grid_percent=MIN_PROFIT_PER_GRID
+        )
+        
+        # 4. Output
+        print("--- Hyperliquid Volatility-Driven Grid Strategy Parameters ---")
+        print(f"Asset: {SYMBOL}")
+        print(f"Vol. Lookback: {SINCE_DAYS} days ({TIMEFRAME} bars)")
+        print(f"Price: ${params['Current_Price']}")
+        print(f"Daily Volatility (Log Returns StdDev): {params['Daily_Volatility']}")
+        print("\nGrid Recommendations:")
+        print(f"Trading Range Upper Bound (k={K_FACTOR}): ${params['Upper_Bound']}")
+        print(f"Trading Range Lower Bound (k={K_FACTOR}): ${params['Lower_Bound']}")
+        print(f"Recommended Grid Spacing (Absolute): ${params['Grid_Spacing_Absolute']}")
+        print(f"Suggested Number of Grids: {params['Suggested_Number_of_Grids']}")
+```
