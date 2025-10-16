@@ -78,7 +78,7 @@ class VolatilityAnalyzer:
     
     def recommend_grid_parameters(
         self, 
-        k_factor: float = 2.0,
+        k_factor: float = 1.5,
         min_grid_spacing_percent: float = 0.005,
         target_profit_per_trade: float = 0.01
     ) -> Dict:
@@ -117,18 +117,37 @@ class VolatilityAnalyzer:
         min_spacing = current_price * min_grid_spacing_percent
         grid_spacing_absolute = max(grid_spacing_absolute, min_spacing)
         
-        # Calculate optimal number of grids
+        # Calculate optimal number of grids based on desired spacing
         num_grids = int(total_range / grid_spacing_absolute)
         
-        # Ensure reasonable number of grids (between 3 and 50)
-        num_grids = max(3, min(num_grids, 50))
+        # CRITICAL: Handle extremely narrow volatility ranges
+        # If range can't support even 2 grids at minimum spacing, widen the range
+        min_grids_for_grid_trading = 2
+        min_range_for_grid_trading = min_grids_for_grid_trading * grid_spacing_absolute
         
-        # Calculate actual spacing with the adjusted grid count
-        actual_spacing = total_range / num_grids
+        if total_range < min_range_for_grid_trading:
+            # Volatility too low - widen bounds to accommodate minimum 2 grids at target spacing
+            # This ensures we maintain minimum spacing constraint
+            total_range = min_range_for_grid_trading
+            upper_bound = current_price + (total_range / 2)
+            lower_bound = current_price - (total_range / 2)
+            num_grids = min_grids_for_grid_trading
+            actual_spacing = grid_spacing_absolute
+        elif num_grids < 3:
+            # Range supports <3 grids at minimum spacing
+            # Use exactly what the range supports (2 grids minimum)
+            num_grids = max(min_grids_for_grid_trading, num_grids)
+            actual_spacing = total_range / num_grids
+        else:
+            # Normal case: range supports 3+ grids
+            # Cap at reasonable maximum (50 grids)
+            num_grids = min(num_grids, 50)
+            actual_spacing = total_range / num_grids
+        
         actual_spacing_percent = (actual_spacing / current_price) * 100
         
         # Calculate probability of price touching bounds (assumes normal distribution)
-        # For k=2, ~95% probability; k=1.5, ~87%; k=1, ~68%
+        # For k=1.5 (default), ~87% probability; k=2, ~95%; k=1, ~68%
         touch_probability = self._calculate_touch_probability(k_factor)
         
         return {

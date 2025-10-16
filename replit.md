@@ -18,6 +18,14 @@ A grid trading bot for Hyperliquid DEX that automatically places buy and sell or
 - **Spot Pairs Selection**: Dropdown menu showing all available spot trading pairs from Hyperliquid
 - **Wallet Balance Display**: Real-time wallet balance fetching and display
 - **Investment Slider**: Interactive percentage-based slider to select investment amount from wallet balance
+- **Volatility-Driven Grid Configuration**: 🎯 NEW! Statistical analysis of historical price data for automated grid parameter recommendations
+  - Fetches 90 days of historical OHLCV data from Hyperliquid
+  - Calculates daily volatility using standard deviation of log returns
+  - Recommends optimal price range based on 1.5-sigma volatility bands
+  - Auto-calculates grid levels and spacing for target profit per trade
+  - Displays touch probability and data quality metrics
+  - One-click auto-fill of grid parameters (lower/upper bounds, grid count)
+  - **Smart Range Adjustment**: Automatically widens bounds when volatility is too low to maintain minimum spacing
 - **Grid Configuration**: Set trading pair, price range, grid levels, and investment amount
 - **Automated Trading**: Places buy orders below current price, sell orders above
 - **Real-time Monitoring**: Live price updates, active orders, and profit tracking
@@ -42,6 +50,10 @@ The bot uses an inventory-aware grid strategy:
 - `POST /api/connect`: Connect to Hyperliquid with credentials
 - `GET /api/spot-pairs`: Fetch all available spot trading pairs from Hyperliquid
 - `GET /api/balance`: Get current wallet balance from Hyperliquid
+- `POST /api/volatility-analysis`: 🎯 NEW! Analyze historical volatility and recommend grid parameters
+  - Fetches historical OHLCV candle data (default: 90 days, 1d interval)
+  - Calculates volatility using log returns standard deviation
+  - Returns recommendations: price range, grid levels, spacing, probability metrics
 - `POST /api/start_grid`: Start grid trading with configuration
 - `POST /api/stop_grid`: Stop grid trading and cancel all orders
 - `GET /api/status`: Get bot status, stats, and active orders
@@ -72,6 +84,19 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-16: **VOLATILITY-DRIVEN GRID CONFIGURATION** 🎯 ✅
+  - **Feature**: Statistical analysis of historical price data for probability-based grid deployment
+  - **Backend**: Added `volatility_analyzer.py` module with log returns and volatility calculations
+  - **Historical Data**: Implemented `get_historical_candles()` in HyperliquidClient using Hyperliquid SDK
+  - **API Endpoint**: Added `/api/volatility-analysis` for real-time volatility analysis
+  - **Dependencies**: Installed pandas, numpy, scipy for statistical computations
+  - **Frontend**: Auto-configure button fetches volatility analysis and pre-fills grid parameters
+  - **UI Enhancement**: Beautiful volatility panel showing metrics (volatility %, range, spacing, probability)
+  - **Fire-and-Forget UX**: One-click analysis auto-populates optimal lower/upper bounds and grid count
+  - **Statistical Approach**: Uses 1.5-sigma volatility bands with configurable k-factor and target profit
+  - **Result**: Users can now deploy grids with minimal input based on historical market behavior ✅
+
+
 - 2025-10-15: **FIXED CANCEL ORDERS TOKEN INDEX MAPPING** ✅
   - **Root cause**: Hyperliquid API returns order `coin` field as token index (e.g., "@107") instead of symbol name (e.g., "HYPE")
   - **Solution**: Implemented token index to symbol name mapping using Hyperliquid spot metadata
