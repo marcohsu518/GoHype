@@ -4,6 +4,7 @@ import os
 from dotenv import load_dotenv
 from grid_trader import GridTrader
 from hyperliquid_client import HyperliquidClient
+from volatility_analyzer import VolatilityAnalyzer
 
 load_dotenv()
 
@@ -206,6 +207,72 @@ def get_balance():
         })
     except Exception as e:
         print(f"Error fetching balance: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/volatility-analysis', methods=['POST'])
+def volatility_analysis():
+    """
+    Analyze historical volatility and recommend optimal grid parameters.
+    
+    Request body:
+        symbol: Trading pair (e.g., "HYPE/USDC")
+        lookback_days: Days of historical data (default: 90)
+        interval: Candle interval (default: "1d")
+        k_factor: Volatility multiplier (default: 1.5)
+        target_profit: Target profit per trade % (default: 1.0)
+    """
+    global hl_client
+    
+    if not hl_client:
+        return jsonify({'error': 'Not connected to Hyperliquid'}), 400
+    
+    try:
+        data = request.json
+        symbol = data.get('symbol')
+        lookback_days = int(data.get('lookback_days', 90))
+        interval = data.get('interval', '1d')
+        k_factor = float(data.get('k_factor', 1.5))
+        target_profit = float(data.get('target_profit', 1.0)) / 100  # Convert % to decimal
+        
+        if not symbol:
+            return jsonify({'error': 'Symbol required'}), 400
+        
+        # Fetch historical candle data
+        print(f"Fetching historical data for {symbol}...")
+        candles = hl_client.get_historical_candles(
+            symbol=symbol,
+            interval=interval,
+            lookback_days=lookback_days
+        )
+        
+        if not candles:
+            return jsonify({'error': 'No historical data available for this symbol'}), 404
+        
+        # Analyze volatility and generate recommendations
+        analyzer = VolatilityAnalyzer(candles)
+        recommendations = analyzer.recommend_grid_parameters(
+            k_factor=k_factor,
+            target_profit_per_trade=target_profit
+        )
+        
+        # Get full volatility report
+        report = analyzer.get_volatility_report()
+        
+        return jsonify({
+            'success': True,
+            'symbol': symbol,
+            'recommendations': recommendations,
+            'report': report,
+            'config': {
+                'lookback_days': lookback_days,
+                'interval': interval,
+                'k_factor': k_factor
+            }
+        })
+    except Exception as e:
+        print(f"Error in volatility analysis: {str(e)}")
         import traceback
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
