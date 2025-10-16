@@ -18,9 +18,12 @@ A grid trading bot for Hyperliquid DEX that automatically places buy and sell or
 - **Spot Pairs Selection**: Dropdown menu showing all available spot trading pairs from Hyperliquid
 - **Wallet Balance Display**: Real-time wallet balance fetching and display
 - **Investment Slider**: Interactive percentage-based slider to select investment amount from wallet balance
-- **Volatility-Driven Grid Configuration**: 🎯 NEW! Statistical analysis of historical price data for automated grid parameter recommendations
-  - Fetches 90 days of historical OHLCV data from Hyperliquid
-  - Calculates daily volatility using standard deviation of log returns
+- **Volatility-Driven Grid Configuration**: 🎯 Statistical analysis of historical price data for automated grid parameter recommendations
+  - **Configurable Analysis Parameters**: 
+    - Lookback period: 7-365 days (default: 90)
+    - Timeframe: 1m, 5m, 15m, 30m, 1h, 4h, 1d, 1w (default: 1d)
+  - Fetches historical OHLCV data from Hyperliquid based on user settings
+  - Calculates volatility using standard deviation of log returns
   - Recommends optimal price range based on 1.5-sigma volatility bands
   - Auto-calculates grid levels and spacing for target profit per trade
   - Displays touch probability and data quality metrics
@@ -50,8 +53,13 @@ The bot uses an inventory-aware grid strategy:
 - `POST /api/connect`: Connect to Hyperliquid with credentials
 - `GET /api/spot-pairs`: Fetch all available spot trading pairs from Hyperliquid
 - `GET /api/balance`: Get current wallet balance from Hyperliquid
-- `POST /api/volatility-analysis`: 🎯 NEW! Analyze historical volatility and recommend grid parameters
-  - Fetches historical OHLCV candle data (default: 90 days, 1d interval)
+- `POST /api/volatility-analysis`: 🎯 Analyze historical volatility and recommend grid parameters
+  - **Request parameters**:
+    - `lookback_days`: Number of days of historical data (7-365, default: 90)
+    - `interval`: Candle timeframe (1m, 5m, 15m, 30m, 1h, 4h, 1d, 1w, default: "1d")
+    - `k_factor`: Volatility band multiplier (default: 1.5)
+    - `target_profit`: Target profit per trade in % (default: 1.0)
+  - Fetches historical OHLCV candle data from Hyperliquid
   - Calculates volatility using log returns standard deviation
   - Returns recommendations: price range, grid levels, spacing, probability metrics
 - `POST /api/start_grid`: Start grid trading with configuration
@@ -84,6 +92,14 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-16: **CONFIGURABLE VOLATILITY ANALYSIS PARAMETERS** 🎯 ✅
+  - **Feature**: User-configurable lookback period and timeframe for volatility analysis
+  - **Frontend**: Added input fields for lookback period (7-365 days) and timeframe (1m to 1w)
+  - **Backend**: API now accepts configurable `lookback_days` and `interval` parameters
+  - **Fixed**: Corrected Hyperliquid API parameter name (`coin` → `name`) in candles_snapshot()
+  - **UX**: Volatility panel now displays configuration used (e.g., "1d candles, 90 day lookback")
+  - **Result**: Users can customize volatility analysis based on their trading strategy ✅
+
 - 2025-10-16: **VOLATILITY-DRIVEN GRID CONFIGURATION** 🎯 ✅
   - **Feature**: Statistical analysis of historical price data for probability-based grid deployment
   - **Backend**: Added `volatility_analyzer.py` module with log returns and volatility calculations
@@ -94,6 +110,7 @@ The bot uses an inventory-aware grid strategy:
   - **UI Enhancement**: Beautiful volatility panel showing metrics (volatility %, range, spacing, probability)
   - **Fire-and-Forget UX**: One-click analysis auto-populates optimal lower/upper bounds and grid count
   - **Statistical Approach**: Uses 1.5-sigma volatility bands with configurable k-factor and target profit
+  - **Smart Range Adjustment**: Automatically widens bounds when volatility too low for minimum spacing
   - **Result**: Users can now deploy grids with minimal input based on historical market behavior ✅
 
 
