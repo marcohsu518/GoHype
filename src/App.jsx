@@ -32,6 +32,10 @@ function App() {
   const [volatilityData, setVolatilityData] = useState(null)
   const [loadingVolatility, setLoadingVolatility] = useState(false)
   const [showVolatilityPanel, setShowVolatilityPanel] = useState(false)
+  
+  // Volatility analysis configuration
+  const [lookbackDays, setLookbackDays] = useState(90)
+  const [timeframe, setTimeframe] = useState('1d')
 
   useEffect(() => {
     checkStatus()
@@ -214,8 +218,8 @@ function App() {
     try {
       const response = await axios.post(`${API_URL}/volatility-analysis`, {
         symbol: symbol,
-        lookback_days: 90,
-        interval: '1d',
+        lookback_days: lookbackDays,
+        interval: timeframe,
         k_factor: 1.5,
         target_profit: 1.0
       })

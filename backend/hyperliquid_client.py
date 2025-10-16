@@ -223,8 +223,9 @@ class HyperliquidClient:
         
         try:
             # Fetch candles from Hyperliquid
+            # API signature: candles_snapshot(name, interval, startTime, endTime)
             candles = self.info.candles_snapshot(
-                coin=base_symbol,
+                name=base_symbol,
                 interval=interval,
                 startTime=start_time,
                 endTime=end_time
