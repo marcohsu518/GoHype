@@ -332,12 +332,26 @@ class GridTrader:
             # Find filled orders (in our tracking but not on exchange)
             filled_oids = set(self.active_orders.keys()) - open_oids
             
+            inventory_change = 0  # Initialize
+            
             if filled_oids:
+                # Store inventory BEFORE refresh to calculate what was actually received
+                inventory_before = self.base_inventory
+                
                 # Refresh balances after fills
                 self._refresh_balances()
+                
+                # Calculate inventory change (for buy orders)
+                inventory_after = self.base_inventory
+                inventory_change = inventory_after - inventory_before
             
             for oid in filled_oids:
                 order_info = self.active_orders[oid]
+                
+                # For buy orders, pass the actual received amount
+                if order_info['type'] == 'buy' and inventory_change > 0:
+                    order_info['actual_received'] = inventory_change
+                
                 self._handle_filled_order(order_info)
                 del self.active_orders[oid]
                 
@@ -366,21 +380,21 @@ class GridTrader:
                 # Update state to 'holding'
                 self.grid_level_state[grid_price]['status'] = 'holding'
                 
-                # Place sell order ONE level above with the ACTUAL inventory we have
-                # (exchange may return slightly different amount due to precision)
+                # Place sell order ONE level above with the ACTUAL amount received
+                # (exchange may return slightly different amount due to precision/fees)
                 if grid_index < len(self.grid_prices) - 1:
                     next_price = self.grid_prices[grid_index + 1]
                     
-                    # CRITICAL FIX: Use actual inventory balance instead of original order size
-                    # to handle cases where filled amount differs from requested amount
-                    actual_size = self.base_inventory
-                    rounded_actual_size = round(actual_size, self.size_decimals)
+                    # CRITICAL FIX: Use actual received amount from THIS order, not total inventory
+                    # This prevents selling more than what was bought in this specific fill
+                    actual_received = order_info.get('actual_received', order_info['size'])
+                    rounded_size = round(actual_received, self.size_decimals)
                     
-                    print(f"Buy filled at {grid_price} → Placing sell at {next_price} with size {rounded_actual_size} (actual inventory: {actual_size})")
-                    self._place_sell_order(next_price, rounded_actual_size)
+                    print(f"Buy filled at {grid_price} → Placing sell at {next_price} with size {rounded_size} (actual received: {actual_received})")
+                    self._place_sell_order(next_price, rounded_size)
                     
                     # Calculate potential profit using actual size
-                    profit = (next_price - grid_price) * rounded_actual_size
+                    profit = (next_price - grid_price) * rounded_size
                     print(f"Potential profit when sell fills: ${profit:.2f}")
                 else:
                     print(f"Buy filled at highest grid level - no sell to place")
