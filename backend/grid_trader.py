@@ -366,14 +366,21 @@ class GridTrader:
                 # Update state to 'holding'
                 self.grid_level_state[grid_price]['status'] = 'holding'
                 
-                # Place sell order ONE level above with the size we just bought
+                # Place sell order ONE level above with the ACTUAL inventory we have
+                # (exchange may return slightly different amount due to precision)
                 if grid_index < len(self.grid_prices) - 1:
                     next_price = self.grid_prices[grid_index + 1]
-                    print(f"Buy filled at {grid_price} → Placing sell at {next_price} with size {order_info['size']}")
-                    self._place_sell_order(next_price, order_info['size'])
                     
-                    # Calculate potential profit
-                    profit = (next_price - grid_price) * order_info['size']
+                    # CRITICAL FIX: Use actual inventory balance instead of original order size
+                    # to handle cases where filled amount differs from requested amount
+                    actual_size = self.base_inventory
+                    rounded_actual_size = round(actual_size, self.size_decimals)
+                    
+                    print(f"Buy filled at {grid_price} → Placing sell at {next_price} with size {rounded_actual_size} (actual inventory: {actual_size})")
+                    self._place_sell_order(next_price, rounded_actual_size)
+                    
+                    # Calculate potential profit using actual size
+                    profit = (next_price - grid_price) * rounded_actual_size
                     print(f"Potential profit when sell fills: ${profit:.2f}")
                 else:
                     print(f"Buy filled at highest grid level - no sell to place")

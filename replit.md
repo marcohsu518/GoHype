@@ -92,6 +92,12 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-17: **FIXED ORDER FILL PRECISION ISSUE** ✅
+  - **Root cause**: After buy order fills, bot tried to sell the original order size (e.g., 0.29 HYPE) but actual received amount was slightly different (e.g., 0.28988401 HYPE) due to exchange precision/rounding
+  - **Solution**: Modified sell order placement to use actual inventory balance instead of original order size
+  - **Implementation**: After buy fills, bot now uses `self.base_inventory` (actual amount received) for paired sell order
+  - **Result**: Sell orders now successfully placed after buy fills, fixing the "Insufficient balance" error ✅
+
 - 2025-10-16: **CONFIGURABLE VOLATILITY ANALYSIS PARAMETERS** 🎯 ✅
   - **Feature**: User-configurable lookback period and timeframe for volatility analysis
   - **Frontend**: Added input fields for lookback period (7-365 days) and timeframe (1m to 1w)
