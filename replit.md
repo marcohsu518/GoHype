@@ -92,6 +92,13 @@ The bot uses an inventory-aware grid strategy:
 - Grid trading works best in ranging markets
 
 ## Recent Changes
+- 2025-10-17: **FIXED RECONCILIATION $10 MINIMUM ORDER VALUE BUG** ✅
+  - **Root cause**: During state reconciliation, bot attempted to re-place buy orders without checking if order value met Hyperliquid's $10 minimum requirement
+  - **Symptom**: Bot persistently tried to place orders worth $9.90 at certain price levels, getting rejected each time
+  - **Solution**: Added order value validation (price × size ≥ $10) before attempting to re-place buy orders
+  - **Implementation**: Reconciliation now calculates order value and skips re-placement if below $10, with informative logging
+  - **Result**: Bot no longer spams rejected orders; only places valid orders that meet exchange requirements ✅
+
 - 2025-10-17: **FIXED ORDER FILL PRECISION ISSUE** ✅
   - **Root cause**: After buy order fills, bot tried to sell the original order size (e.g., 0.29 HYPE) but actual received amount was slightly different (e.g., 0.28988401 HYPE) due to exchange precision/rounding
   - **Solution**: Modified sell order placement to use actual inventory balance instead of original order size

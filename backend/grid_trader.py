@@ -502,10 +502,19 @@ class GridTrader:
                 for grid_price in self.grid_prices:
                     grid_state = self.grid_level_state[grid_price]
                     
+                    # Calculate order value to check if it meets minimum requirement
+                    order_value = grid_price * self.order_size
+                    
                     # If grid level is empty AND price is above this level AND we have USDC
-                    if grid_state['status'] == 'empty' and grid_price < current_price and self.usdc_balance >= self.order_size:
+                    # AND order value meets $10 minimum (Hyperliquid requirement)
+                    if (grid_state['status'] == 'empty' and 
+                        grid_price < current_price and 
+                        self.usdc_balance >= self.order_size and
+                        order_value >= 10.0):
                         print(f"Re-placing buy order at {grid_price} (price crossed above and returned)")
                         self._place_buy_order(grid_price)
+                    elif grid_state['status'] == 'empty' and grid_price < current_price and order_value < 10.0:
+                        print(f"Skipping re-place at {grid_price}: order value ${order_value:.2f} below $10 minimum")
             except Exception as e:
                 print(f"Error re-placing buy orders: {e}")
             
