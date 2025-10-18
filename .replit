@@ -67,10 +67,6 @@ localPort = 35697
 externalPort = 5000
 
 [[ports]]
-localPort = 38277
-externalPort = 5173
-
-[[ports]]
 localPort = 44345
 externalPort = 3003
 
@@ -81,3 +77,8 @@ externalPort = 3002
 [[ports]]
 localPort = 46639
 externalPort = 4200
+
+[deployment]
+deploymentTarget = "static"
+publicDir = "dist"
+build = ["sh", "-c", "npm run build"]
