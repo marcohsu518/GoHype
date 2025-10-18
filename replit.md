@@ -7,7 +7,9 @@ This project is a grid trading bot for the Hyperliquid DEX, designed to automate
 I want iterative development. I prefer detailed explanations. Ask before making major changes. Do not make changes to the folder Z. Do not make changes to the file Y.
 
 ## System Architecture
-The application features a decoupled architecture with a Python/Flask backend for core trading logic and a React/Vite frontend for the user interface.
+The application features a unified deployment architecture:
+- **Development**: Separate backend (Flask on port 8000) and frontend (Vite on port 5000) with proxy
+- **Production**: Flask serves both the built frontend and API on port 5000 (single-port deployment for Replit publishing)
 
 **UI/UX Decisions:**
 - **Authentication**: Connects to Hyperliquid (mainnet by default) using wallet and private key.
@@ -39,6 +41,34 @@ The application features a decoupled architecture with a Python/Flask backend fo
     - Private keys are stored in memory only.
 - **Frontend (React/Vite)**: Provides the web interface for user interaction and visualization.
     - Utilizes Recharts for grid visualization.
+
+## Recent Changes
+
+- 2025-10-18: **FIXED PUBLISHED DEPLOYMENT 404 ERROR** ✅
+  - **Root cause**: Published Replit apps only expose ONE port, but we had backend (port 8000) and frontend (port 5000) running separately
+  - **Problem**: In development, Vite proxy forwards `/api` requests to backend, but this proxy doesn't exist in published version
+  - **Solution**: Configured Flask to serve built Vite static files from `dist` folder, running everything on port 5000
+  - **Implementation**:
+    - Updated Flask to use `static_folder='../dist'` and `static_url_path=''`
+    - Added catch-all route to serve `index.html` for client-side routing (avoiding API route conflicts)
+    - Configured deployment with build step (`npm run build`) and run step (`python backend/app.py`)
+    - Changed Flask port from 8000 to 5000 and disabled debug mode for production
+  - **Result**: App now works in published mode with single-port deployment (Autoscale compatible) ✅
+
+- 2025-10-17: **FIXED ORDER FILL PRECISION ISSUE (v2)** ✅
+  - **Root cause**: After buy order fills, bot tried to sell using total inventory across ALL buys, not just the amount from the specific order that filled
+  - **Previous flawed fix**: Used `self.base_inventory` (total inventory) which caused bot to try selling more than what was received in a single order
+  - **Example**: 1st buy fills → 0.289 HYPE, 2nd buy fills → 0.289 HYPE (total: 0.578 HYPE). Bot tried to sell 0.58 HYPE for the 2nd fill, causing insufficient balance error
+  - **Correct solution**: Track inventory before/after balance refresh to calculate exact amount received from THIS specific order fill
+  - **Implementation**: Stores `inventory_before`, refreshes balances, calculates `inventory_change = inventory_after - inventory_before`, then sells only that change amount
+  - **Result**: Each buy order now correctly triggers a sell order for exactly the amount that was received, not the total inventory ✅
+
+- 2025-10-17: **FIXED RECONCILIATION MINIMUM ORDER VALUE BUG** ✅
+  - **Root cause**: Reconciliation tried to re-place buy orders without checking if they met Hyperliquid's $10 USD minimum value requirement
+  - **Problem**: Bot spammed rejected orders when grid spacing was too tight or price was too low
+  - **Solution**: Added order value validation (price × size ≥ $10) before attempting to re-place buy orders
+  - **Implementation**: Reconciliation now calculates order value and skips re-placement if below $10, with informative logging
+  - **Result**: Bot no longer spams rejected orders; only places valid orders that meet exchange requirements ✅
 
 ## External Dependencies
 - **Hyperliquid DEX API**: For all trading operations, market data, and account information.

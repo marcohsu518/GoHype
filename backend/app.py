@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 import os
 from dotenv import load_dotenv
@@ -8,7 +8,8 @@ from volatility_analyzer import VolatilityAnalyzer
 
 load_dotenv()
 
-app = Flask(__name__)
+# Configure Flask to serve built frontend files
+app = Flask(__name__, static_folder='../dist', static_url_path='')
 CORS(app)
 
 grid_trader = None
@@ -277,5 +278,21 @@ def volatility_analysis():
         traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def serve(path):
+    """Serve the frontend application (catch-all for non-API routes)"""
+    # Don't catch API routes
+    if path.startswith('api/'):
+        return jsonify({'error': 'Not found'}), 404
+    
+    # If requesting a static file that exists, serve it
+    if path != "" and os.path.exists(os.path.join(app.static_folder, path)):
+        return send_from_directory(app.static_folder, path)
+    
+    # Otherwise, serve index.html for client-side routing
+    return send_from_directory(app.static_folder, 'index.html')
+
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8000, debug=True)
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=False)
